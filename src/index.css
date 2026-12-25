@@ -1,0 +1,165 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+  --font-serif: "Fraunces", Georgia, Cambria, "Times New Roman", serif;
+  --font-sans: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+:root {
+  color-scheme: light;
+  --color-paper: #fafaf8;
+  --color-surface: #ffffff;
+  --color-stone-wash: #f2f1ec;
+  --color-ink: #18181b;
+  --color-ink-muted: #52525b;
+  --color-accent-bg: #1e3a8a;
+  --color-accent-bg-hover: #172e6e;
+  --color-accent-text: #1e3a8a;
+  --color-accent-text-hover: #172e6e;
+  --color-hairline: #e4e2dc;
+}
+
+.dark {
+  color-scheme: dark;
+  --color-paper: #111215;
+  --color-surface: #181a1f;
+  --color-stone-wash: #1f2229;
+  --color-ink: #f4f4f1;
+  --color-ink-muted: #a8abb3;
+  --color-accent-bg: #2563eb;
+  --color-accent-bg-hover: #1d4ed8;
+  --color-accent-text: #7db4ff;
+  --color-accent-text-hover: #a8cdff;
+  --color-hairline: #2a2e37;
+}
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+    background-color: var(--color-paper);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  .dark body {
+    letter-spacing: 0.006em;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    html {
+      scroll-behavior: auto;
+    }
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
+
+  ::selection {
+    background-color: #dbeafe;
+    color: #172554;
+  }
+
+  .dark ::selection {
+    background-color: #1e3a8a;
+    color: #eff6ff;
+  }
+
+  h1,
+  h2,
+  h3 {
+    text-wrap: balance;
+  }
+}
+
+/* 2026 Core Web Vitals optimization: defer off-screen layout/paint cost */
+.cv-auto {
+  content-visibility: auto;
+  contain-intrinsic-size: 1px 720px;
+}
+
+.editorial-drop-cap::first-letter {
+  font-family: var(--font-serif);
+  font-size: 3.15rem;
+  line-height: 0.85;
+  font-weight: 600;
+  float: left;
+  margin-right: 0.65rem;
+  margin-top: 0.25rem;
+  color: var(--color-ink);
+}
+
+/* Clean print typography for readers printing public-domain essays and GHT chapters */
+@media print {
+  :root,
+  .dark {
+    color-scheme: light;
+    --color-paper: #ffffff;
+    --color-surface: #ffffff;
+    --color-stone-wash: #f4f4f2;
+    --color-ink: #111111;
+    --color-ink-muted: #4a4a50;
+    --color-accent-bg: #1e3a8a;
+    --color-accent-text: #1e3a8a;
+    --color-hairline: #d4d4d8;
+  }
+
+  #top header,
+  footer,
+  .no-print {
+    display: none !important;
+  }
+
+  /* When the verbatim Essay Reader modal is open, print only the essay rather than the page behind it */
+  body:has(.article-reader-print-root) main {
+    display: none !important;
+  }
+
+  html,
+  body {
+    background: #ffffff !important;
+    color: #111111 !important;
+    font-size: 11pt;
+    line-height: 1.55;
+  }
+
+  .cv-auto {
+    content-visibility: visible;
+  }
+
+  /* When printing a GHT New Testament chapter directly, isolate only Section 01 (#translations) */
+  .print-ght-only main > :not(#translations) {
+    display: none !important;
+  }
+
+  .print-ght-only #translations {
+    border: 0 !important;
+    padding-top: 0 !important;
+    padding-bottom: 0 !important;
+  }
+
+  .print-ght-only .ght-screen-header {
+    display: none !important;
+  }
+
+  .print-ght-only .ght-print-workspace {
+    margin-top: 0 !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    padding: 0 !important;
+    background: #ffffff !important;
+    box-shadow: none !important;
+  }
+
+  .print-ght-only #translations article {
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+}

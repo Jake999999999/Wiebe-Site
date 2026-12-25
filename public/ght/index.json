@@ -1,0 +1,169 @@
+{
+  "generatedAt": "2026-11-24T16:26:07.125Z",
+  "totalChapters": 260,
+  "totalVerses": 7956,
+  "books": [
+    {
+      "bookId": "MAT",
+      "name": "Matthew",
+      "chapters": 28,
+      "verses": 1071
+    },
+    {
+      "bookId": "MRK",
+      "name": "Mark",
+      "chapters": 16,
+      "verses": 678
+    },
+    {
+      "bookId": "LUK",
+      "name": "Luke",
+      "chapters": 24,
+      "verses": 1150
+    },
+    {
+      "bookId": "JHN",
+      "name": "John",
+      "chapters": 21,
+      "verses": 879
+    },
+    {
+      "bookId": "ACT",
+      "name": "Acts",
+      "chapters": 28,
+      "verses": 1007
+    },
+    {
+      "bookId": "ROM",
+      "name": "Romans",
+      "chapters": 16,
+      "verses": 433
+    },
+    {
+      "bookId": "1CO",
+      "name": "1 Corinthians",
+      "chapters": 16,
+      "verses": 437
+    },
+    {
+      "bookId": "2CO",
+      "name": "2 Corinthians",
+      "chapters": 13,
+      "verses": 256
+    },
+    {
+      "bookId": "GAL",
+      "name": "Galatians",
+      "chapters": 6,
+      "verses": 149
+    },
+    {
+      "bookId": "EPH",
+      "name": "Ephesians",
+      "chapters": 6,
+      "verses": 155
+    },
+    {
+      "bookId": "PHP",
+      "name": "Philippians",
+      "chapters": 4,
+      "verses": 104
+    },
+    {
+      "bookId": "COL",
+      "name": "Colossians",
+      "chapters": 4,
+      "verses": 95
+    },
+    {
+      "bookId": "1TH",
+      "name": "1 Thessalonians",
+      "chapters": 5,
+      "verses": 89
+    },
+    {
+      "bookId": "2TH",
+      "name": "2 Thessalonians",
+      "chapters": 3,
+      "verses": 47
+    },
+    {
+      "bookId": "1TI",
+      "name": "1 Timothy",
+      "chapters": 6,
+      "verses": 113
+    },
+    {
+      "bookId": "2TI",
+      "name": "2 Timothy",
+      "chapters": 4,
+      "verses": 83
+    },
+    {
+      "bookId": "TIT",
+      "name": "Titus",
+      "chapters": 3,
+      "verses": 46
+    },
+    {
+      "bookId": "PHM",
+      "name": "Philemon",
+      "chapters": 1,
+      "verses": 25
+    },
+    {
+      "bookId": "HEB",
+      "name": "Hebrews",
+      "chapters": 13,
+      "verses": 303
+    },
+    {
+      "bookId": "JAS",
+      "name": "James",
+      "chapters": 5,
+      "verses": 108
+    },
+    {
+      "bookId": "1PE",
+      "name": "1 Peter",
+      "chapters": 5,
+      "verses": 105
+    },
+    {
+      "bookId": "2PE",
+      "name": "2 Peter",
+      "chapters": 3,
+      "verses": 61
+    },
+    {
+      "bookId": "1JN",
+      "name": "1 John",
+      "chapters": 5,
+      "verses": 105
+    },
+    {
+      "bookId": "2JN",
+      "name": "2 John",
+      "chapters": 1,
+      "verses": 13
+    },
+    {
+      "bookId": "3JN",
+      "name": "3 John",
+      "chapters": 1,
+      "verses": 14
+    },
+    {
+      "bookId": "JUD",
+      "name": "Jude",
+      "chapters": 1,
+      "verses": 25
+    },
+    {
+      "bookId": "REV",
+      "name": "Revelation",
+      "chapters": 22,
+      "verses": 405
+    }
+  ]
+}

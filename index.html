@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Wiebe Family Archive — GHT, Writings &amp; Interests</title>
+    <meta
+      name="description"
+      content="Explore Garth D. Wiebe's public-domain GHT New Testament translation, biblical essays, teaching videos, and curated links—fast and mobile-ready."
+    />
+    <meta name="author" content="Garth D. Wiebe & BonnieJean P. Wiebe" />
+    <meta name="robots" content="index, follow" />
+    <meta name="theme-color" content="#1e3a8a" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#111215" media="(prefers-color-scheme: dark)" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <meta name="apple-mobile-web-app-title" content="WiebeArchive" />
+
+    <!-- OpenGraph Social Card -->
+    <link rel="canonical" href="https://www.wiebefamily.org/" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Wiebe Family Archive" />
+    <meta property="og:locale" content="en_US" />
+    <meta property="og:url" content="https://www.wiebefamily.org/" />
+    <meta property="og:title" content="Wiebe Family Archive — GHT, Writings & Interests" />
+    <meta
+      property="og:description"
+      content="Explore Garth D. Wiebe's public-domain GHT New Testament translation, biblical essays, teaching videos, and curated links—fast and mobile-ready."
+    />
+    <meta property="og:image" content="/og-card.jpg" />
+    <meta property="og:image:type" content="image/jpeg" />
+    <meta property="og:image:width" content="1376" />
+    <meta property="og:image:height" content="768" />
+    <meta
+      property="og:image:alt"
+      content="Open Koine Greek New Testament lexicon, fountain pen, and study notes on an oak desk"
+    />
+
+    <!-- Twitter / X Social Card -->
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="Wiebe Family Archive — GHT, Writings & Interests" />
+    <meta
+      name="twitter:description"
+      content="Explore Garth D. Wiebe's public-domain GHT New Testament translation, biblical essays, teaching videos, and curated links—fast and mobile-ready."
+    />
+    <meta name="twitter:image" content="/og-card.jpg" />
+
+    <!-- App Icons & iOS Touch Icon (PNG required for Safari) -->
+    <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
+    <link rel="icon" type="image/svg+xml" href="/icon.svg" />
+    <link rel="icon" type="image/png" sizes="192x192" href="/pwa-192x192.png" />
+
+    <!-- Preconnect Typography -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400..700;1,9..144,400..600&family=IBM+Plex+Mono:wght@400;500&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+
+    <!-- Prevent dark-mode flash before first paint -->
+    <script>
+      (function () {
+        try {
+          var saved = localStorage.getItem('wfa-theme');
+          var prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+          if (saved === 'dark' || (saved !== 'light' && prefersDark)) {
+            document.documentElement.classList.add('dark');
+          }
+        } catch (e) {}
+      })();
+    </script>
+
+    <!-- Schema.org Structured Data (JSON-LD) -->
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@graph": [
+          {
+            "@type": "WebSite",
+            "@id": "https://www.wiebefamily.org/#website",
+            "name": "Wiebe Family Archive",
+            "url": "https://www.wiebefamily.org/",
+            "description": "Public-domain biblical translations (GHT), theological essays, short teaching videos, and curated family & creation science links from Garth D. and BonnieJean P. Wiebe.",
+            "inLanguage": "en-US"
+          },
+          {
+            "@type": "WebApplication",
+            "@id": "https://www.wiebefamily.org/#ght-reader",
+            "name": "GHT New Testament Interlinear Study Reader",
+            "applicationCategory": "ReferenceApplication",
+            "operatingSystem": "All",
+            "browserRequirements": "Requires JavaScript. Works offline as a Progressive Web App.",
+            "description": "Interactive 27-book hyper-literal New Testament reader with Byzantine Koine Greek, Strong's concordance, Robinson grammar parsing, and printable Unicode PDF study sheets.",
+            "offers": {
+              "@type": "Offer",
+              "price": "0",
+              "priceCurrency": "USD"
+            }
+          },
+          {
+            "@type": "Person",
+            "@id": "https://www.wiebefamily.org/#garth-wiebe",
+            "name": "Garth D. Wiebe",
+            "jobTitle": "Computer Hardware Design Engineer & Independent Biblical Translator",
+            "homeLocation": {
+              "@type": "Place",
+              "name": "Maynard, Massachusetts, USA"
+            },
+            "sameAs": [
+              "https://www.wiebefamily.org/",
+              "https://www.youtube.com/@GarthDWiebe"
+            ]
+          },
+          {
+            "@type": "CollectionPage",
+            "@id": "https://www.wiebefamily.org/interest.htm#archive",
+            "name": "Garth D. Wiebe Writings, Translations & Curated Interests",
+            "isPartOf": { "@id": "https://www.wiebefamily.org/#website" },
+            "author": { "@id": "https://www.wiebefamily.org/#garth-wiebe" },
+            "license": "https://creativecommons.org/publicdomain/zero/1.0/",
+            "about": [
+              "Garth's Hyper-literal Translation (GHT) of the New Testament",
+              "Koine Greek Biblical Studies",
+              "Creation Science & Engineering Analogies",
+              "Christian Worldview & Apologetics"
+            ]
+          }
+        ]
+      }
+    </script>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

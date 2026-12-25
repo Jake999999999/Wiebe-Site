@@ -1,0 +1,6 @@
+{
+  "name": "Wiebe Family Archive",
+  "description": "Modernized, fast-loading archive of Garth D. Wiebe's biblical translations (GHT), theological essays, video teachings, curated resources, and secure contact form.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

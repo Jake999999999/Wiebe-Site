@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <rect width="512" height="512" rx="96" fill="#1e3a8a"/>
+  <rect x="28" y="28" width="456" height="456" rx="72" fill="none" stroke="#93c5fd" stroke-opacity="0.35" stroke-width="6"/>
+  <text x="256" y="330" text-anchor="middle" font-family="DejaVu Serif, Georgia, serif" font-size="270" font-weight="700" fill="#fafaf8">W</text>
+  <line x1="146" y1="382" x2="366" y2="382" stroke="#bfdbfe" stroke-opacity="0.7" stroke-width="8" stroke-linecap="round"/>
+</svg>
