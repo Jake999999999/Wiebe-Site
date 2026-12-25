@@ -1,6 +1,7 @@
-import { AlertCircle, CheckCircle2, RefreshCw, Send, ShieldCheck } from 'lucide-react';
+import { AlertCircle, Check, CheckCircle2, Copy, RefreshCw, Send, ShieldCheck } from 'lucide-react';
 import { type FormEvent, useCallback, useEffect, useRef, useState } from 'react';
 import { CONTACT_TOPICS } from '../data/archiveData';
+import { IS_STATIC_PAGES_BUILD } from '../utils/assetUrl';
 
 interface FieldErrors {
   name?: string;
@@ -16,6 +17,7 @@ interface SubmissionReceipt {
   topic: string;
   summary: string;
   deliveredViaEmail: boolean;
+  copiedText?: string;
 }
 
 interface SecureContactFormProps {
@@ -23,6 +25,39 @@ interface SecureContactFormProps {
 }
 
 const MAX_MESSAGE_LENGTH = 3000;
+
+const RAW_FORMSPREE_ENDPOINT = (import.meta.env.VITE_FORMSPREE_ENDPOINT || '').trim();
+const VALIDATED_FORMSPREE_ENDPOINT = /^https:\/\/formspree\.io\/f\/[a-zA-Z0-9_-]{4,32}$/.test(
+  RAW_FORMSPREE_ENDPOINT,
+)
+  ? RAW_FORMSPREE_ENDPOINT
+  : '';
+
+async function copyTextToClipboard(text: string): Promise<boolean> {
+  try {
+    if (navigator.clipboard?.writeText) {
+      await navigator.clipboard.writeText(text);
+      return true;
+    }
+  } catch {
+    // Fall through to legacy textarea fallback
+  }
+  try {
+    const textarea = document.createElement('textarea');
+    textarea.value = text;
+    textarea.setAttribute('readonly', '');
+    textarea.style.position = 'fixed';
+    textarea.style.opacity = '0';
+    textarea.style.pointerEvents = 'none';
+    document.body.appendChild(textarea);
+    textarea.select();
+    const ok = document.execCommand('copy');
+    document.body.removeChild(textarea);
+    return ok;
+  } catch {
+    return false;
+  }
+}
 
 export function SecureContactForm({ preselectedTopic }: SecureContactFormProps) {
   const [name, setName] = useState('');
@@ -42,20 +77,32 @@ export function SecureContactForm({ preselectedTopic }: SecureContactFormProps) 
     }
   }, [preselectedTopic]);
 
+  const [staticHostMode, setStaticHostMode] = useState<boolean>(IS_STATIC_PAGES_BUILD);
   const [securityToken, setSecurityToken] = useState<string>('');
-  const [emailDeliveryActive, setEmailDeliveryActive] = useState<boolean | null>(null);
-  const [tokenLoading, setTokenLoading] = useState<boolean>(true);
+  const [emailDeliveryActive, setEmailDeliveryActive] = useState<boolean | null>(
+    IS_STATIC_PAGES_BUILD ? Boolean(VALIDATED_FORMSPREE_ENDPOINT) : null,
+  );
+  const [tokenLoading, setTokenLoading] = useState<boolean>(!IS_STATIC_PAGES_BUILD);
   const [tokenError, setTokenError] = useState<string>('');
 
   const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
   const [formError, setFormError] = useState<string>('');
   const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
   const [receipt, setReceipt] = useState<SubmissionReceipt | null>(null);
+  const [copiedAgain, setCopiedAgain] = useState<boolean>(false);
 
   const retryTimerRef = useRef<number | null>(null);
   const mountedRef = useRef(true);
 
   const fetchSecurityToken = useCallback(async (allowRetry = true) => {
+    if (IS_STATIC_PAGES_BUILD) {
+      setStaticHostMode(true);
+      setEmailDeliveryActive(Boolean(VALIDATED_FORMSPREE_ENDPOINT));
+      setTokenLoading(false);
+      setTokenError('');
+      return;
+    }
+
     if (retryTimerRef.current !== null) {
       window.clearTimeout(retryTimerRef.current);
       retryTimerRef.current = null;
@@ -68,6 +115,15 @@ export function SecureContactForm({ preselectedTopic }: SecureContactFormProps) 
         headers: { Accept: 'application/json' },
         cache: 'no-store',
       });
+      const contentType = response.headers.get('content-type') || '';
+      if (response.status === 404 || (response.ok && !contentType.includes('json'))) {
+        // Running on static hosting (e.g. GitHub Pages) without the Node Express backend
+        if (!mountedRef.current) return;
+        setStaticHostMode(true);
+        setEmailDeliveryActive(Boolean(VALIDATED_FORMSPREE_ENDPOINT));
+        setTokenLoading(false);
+        return;
+      }
       if (!response.ok) {
         throw new Error('Could not initialize secure session.');
       }
@@ -80,6 +136,7 @@ export function SecureContactForm({ preselectedTopic }: SecureContactFormProps) 
         throw new Error('Invalid security token response.');
       }
       if (!mountedRef.current) return;
+      setStaticHostMode(false);
       setSecurityToken(data.token);
       setEmailDeliveryActive(Boolean(data.emailDeliveryActive));
       setTokenLoading(false);
@@ -151,6 +208,7 @@ export function SecureContactForm({ preselectedTopic }: SecureContactFormProps) 
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
+    if (isSubmitting) return;
     setFormError('');
 
     const clientErrors = validateClientSide();
@@ -158,6 +216,100 @@ export function SecureContactForm({ preselectedTopic }: SecureContactFormProps) 
       setFieldErrors(clientErrors);
       setFormError('Please correct the highlighted fields below.');
       focusFirstErrorField(clientErrors);
+      return;
+    }
+
+    // Static GitHub Pages hosting path (optional Formspree OR clean formatted inquiry copy)
+    if (staticHostMode) {
+      if (website.trim().length > 0) {
+        // Silently ignore automated bot honeypot submissions
+        setReceipt({
+          referenceId: 'WFA-STATIC',
+          receivedAt: new Date().toISOString(),
+          topic,
+          summary: 'Your message has been processed.',
+          deliveredViaEmail: false,
+        });
+        return;
+      }
+
+      if (VALIDATED_FORMSPREE_ENDPOINT) {
+        setFieldErrors({});
+        setIsSubmitting(true);
+        try {
+          const response = await fetch(VALIDATED_FORMSPREE_ENDPOINT, {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              Accept: 'application/json',
+            },
+            body: JSON.stringify({
+              name: name.trim(),
+              email: email.trim(),
+              topic,
+              subject: subject.trim(),
+              message: message.trim(),
+              _gotcha: website,
+            }),
+          });
+          if (!mountedRef.current) return;
+          if (!response.ok) {
+            setFormError('Could not deliver your message via Formspree. Please try again shortly.');
+            return;
+          }
+          setReceipt({
+            referenceId: `WFA-${Date.now().toString(36).toUpperCase().slice(-6)}`,
+            receivedAt: new Date().toISOString(),
+            topic,
+            summary:
+              'Your inquiry has been delivered directly to the Wiebe Family Archive mailbox.',
+            deliveredViaEmail: true,
+          });
+          setName('');
+          setEmail('');
+          setSubject('');
+          setMessage('');
+          setWebsite('');
+        } catch {
+          if (mountedRef.current) {
+            setFormError('A network error occurred while sending your message. Please try again.');
+          }
+        } finally {
+          if (mountedRef.current) {
+            setIsSubmitting(false);
+          }
+        }
+        return;
+      }
+
+      // Static archive without Formspree: format cleanly and copy to clipboard
+      const formattedNote = [
+        'Wiebe Family Archive — Reader Inquiry',
+        `Topic: ${topic}`,
+        `Subject: ${subject.trim()}`,
+        `From: ${name.trim()} <${email.trim()}>`,
+        '',
+        message.trim(),
+      ].join('\n');
+
+      const copiedOk = await copyTextToClipboard(formattedNote);
+
+      setFieldErrors({});
+      setReceipt({
+        referenceId: `WFA-${Date.now().toString(36).toUpperCase().slice(-6)}`,
+        receivedAt: new Date().toISOString(),
+        topic,
+        summary: copiedOk
+          ? 'Your formatted inquiry has been copied to your clipboard. Paste it into your email client (or connect Formspree / Resend in the repository settings for one-click delivery).'
+          : 'Your formatted inquiry is ready below. Copy and paste it into your email client.',
+        deliveredViaEmail: false,
+        copiedText: formattedNote,
+      });
+      setName('');
+      setEmail('');
+      setSubject('');
+      setMessage('');
+      setWebsite('');
       return;
     }
 
@@ -242,10 +394,26 @@ export function SecureContactForm({ preselectedTopic }: SecureContactFormProps) 
 
   const handleSendAnother = () => {
     setReceipt(null);
+    setCopiedAgain(false);
     setFormError('');
     setFieldErrors({});
-    void fetchSecurityToken(true);
+    if (!staticHostMode) {
+      void fetchSecurityToken(true);
+    }
   };
+
+  const handleCopyReceiptAgain = async () => {
+    if (!receipt?.copiedText) return;
+    const copied = await copyTextToClipboard(receipt.copiedText);
+    if (copied) {
+      setCopiedAgain(true);
+      window.setTimeout(() => setCopiedAgain(false), 2000);
+    }
+  };
+
+  const submitDisabled = staticHostMode
+    ? isSubmitting
+    : isSubmitting || tokenLoading || !securityToken;
 
   return (
     <section
@@ -279,21 +447,23 @@ export function SecureContactForm({ preselectedTopic }: SecureContactFormProps) 
               </div>
               <dl className="mt-4 space-y-3 text-sm text-[var(--color-ink-muted)]">
                 <div>
-                  <dt className="font-medium text-[var(--color-ink)]">Zero-Setup Session Security</dt>
+                  <dt className="font-medium text-[var(--color-ink)]">No Exposed Email Addresses</dt>
                   <dd className="mt-0.5 leading-relaxed">
-                    The server automatically generates and verifies a one-time signed session check in the background — no API keys or manual tokens are required from you.
+                    Raw family email addresses are never published in the page markup, protecting against automated harvesting bots.
                   </dd>
                 </div>
                 <div>
                   <dt className="font-medium text-[var(--color-ink)]">Automated Spam &amp; Abuse Defense</dt>
                   <dd className="mt-0.5 leading-relaxed">
-                    Protected with an invisible honeypot check, human timing verification, and per-IP sliding-window rate limiting.
+                    {staticHostMode
+                      ? 'Includes client-side validation and an invisible honeypot field, with optional one-click Formspree forwarding.'
+                      : 'Protected with a signed session check, an invisible honeypot field, human timing verification, and per-IP rate limiting.'}
                   </dd>
                 </div>
                 <div>
-                  <dt className="font-medium text-[var(--color-ink)]">Strict Server Sanitization</dt>
+                  <dt className="font-medium text-[var(--color-ink)]">Clean Input Validation</dt>
                   <dd className="mt-0.5 leading-relaxed">
-                    All fields are validated and neutralized server-side against script and header injection before storage.
+                    Every field is validated for length, email format, and topic integrity before submission or formatting.
                   </dd>
                 </div>
               </dl>
@@ -312,7 +482,11 @@ export function SecureContactForm({ preselectedTopic }: SecureContactFormProps) 
                     />
                     <div>
                       <h3 className="font-serif text-2xl font-medium text-[var(--color-ink)]">
-                        {receipt.deliveredViaEmail ? 'Message Emailed Directly' : 'Message Validated (Preview Mode)'}
+                        {receipt.deliveredViaEmail
+                          ? 'Message Emailed Directly'
+                          : receipt.copiedText
+                            ? 'Formatted Inquiry Ready'
+                            : 'Message Validated (Preview Mode)'}
                       </h3>
                       <p className="mt-1.5 text-sm leading-relaxed text-[var(--color-ink-muted)]">
                         {receipt.summary}
@@ -341,17 +515,40 @@ export function SecureContactForm({ preselectedTopic }: SecureContactFormProps) 
                     </div>
                   </dl>
 
-                  <button
-                    type="button"
-                    onClick={handleSendAnother}
-                    className="inline-flex min-h-[42px] items-center justify-center rounded-md border border-[var(--color-hairline)] bg-[var(--color-paper)] px-4 py-2 text-sm font-medium text-[var(--color-ink)] transition-colors hover:bg-[var(--color-stone-wash)] whitespace-nowrap"
-                  >
-                    Send Another Inquiry
-                  </button>
+                  {receipt.copiedText && (
+                    <pre className="max-h-56 overflow-auto rounded-lg border border-[var(--color-hairline)] bg-[var(--color-paper)] p-4 font-mono text-xs leading-relaxed whitespace-pre-wrap text-[var(--color-ink)]">
+                      {receipt.copiedText}
+                    </pre>
+                  )}
+
+                  <div className="flex flex-wrap items-center gap-3">
+                    {receipt.copiedText && (
+                      <button
+                        type="button"
+                        onClick={() => void handleCopyReceiptAgain()}
+                        className="inline-flex min-h-[42px] items-center justify-center gap-1.5 rounded-md bg-[var(--color-accent-bg)] px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-[var(--color-accent-bg-hover)] whitespace-nowrap"
+                      >
+                        {copiedAgain ? (
+                          <Check className="h-4 w-4" aria-hidden="true" />
+                        ) : (
+                          <Copy className="h-4 w-4" aria-hidden="true" />
+                        )}
+                        <span>{copiedAgain ? 'Copied' : 'Copy Formatted Inquiry'}</span>
+                      </button>
+                    )}
+
+                    <button
+                      type="button"
+                      onClick={handleSendAnother}
+                      className="inline-flex min-h-[42px] items-center justify-center rounded-md border border-[var(--color-hairline)] bg-[var(--color-paper)] px-4 py-2 text-sm font-medium text-[var(--color-ink)] transition-colors hover:bg-[var(--color-stone-wash)] whitespace-nowrap"
+                    >
+                      Send Another Inquiry
+                    </button>
+                  </div>
                 </div>
               ) : (
                 <form onSubmit={handleSubmit} noValidate className="space-y-5">
-                  {tokenError && (
+                  {tokenError && !staticHostMode && (
                     <div
                       role="alert"
                       className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-950 dark:border-amber-800 dark:bg-amber-950/60 dark:text-amber-200"
@@ -582,22 +779,35 @@ export function SecureContactForm({ preselectedTopic }: SecureContactFormProps) 
 
                   <div className="flex flex-col gap-3 border-t border-[var(--color-hairline)] pt-5 sm:flex-row sm:items-center sm:justify-between">
                     <p className="text-xs text-[var(--color-ink-muted)]">
-                      {tokenLoading
-                        ? 'Initializing automatic spam protection...'
-                        : tokenError || !securityToken
-                          ? 'Contact service unavailable — click Retry above.'
-                          : emailDeliveryActive
-                            ? 'Direct email delivery & spam protection active.'
-                            : 'Spam protection active · Preview mode until live email forwarding is enabled.'}
+                      {staticHostMode
+                        ? VALIDATED_FORMSPREE_ENDPOINT
+                          ? 'Direct email delivery & spam protection active.'
+                          : 'Static archive mode · Formats and copies your inquiry for email.'
+                        : tokenLoading
+                          ? 'Initializing automatic spam protection...'
+                          : tokenError || !securityToken
+                            ? 'Contact service unavailable — click Retry above.'
+                            : emailDeliveryActive
+                              ? 'Direct email delivery & spam protection active.'
+                              : 'Spam protection active · Preview mode until live email forwarding is enabled.'}
                     </p>
 
                     <button
                       type="submit"
-                      disabled={isSubmitting || tokenLoading || !securityToken}
+                      disabled={submitDisabled}
                       className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-md bg-[var(--color-accent-bg)] px-5 py-2.5 text-sm font-medium text-white transition-colors duration-150 hover:bg-[var(--color-accent-bg-hover)] disabled:cursor-not-allowed disabled:opacity-60 whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-accent-text)]"
                     >
-                      <Send className="h-4 w-4" aria-hidden="true" />
-                      <span>{isSubmitting ? 'Sending...' : 'Send Secure Message'}</span>
+                      {staticHostMode && !VALIDATED_FORMSPREE_ENDPOINT ? (
+                        <>
+                          <Copy className="h-4 w-4" aria-hidden="true" />
+                          <span>Copy Formatted Inquiry</span>
+                        </>
+                      ) : (
+                        <>
+                          <Send className="h-4 w-4" aria-hidden="true" />
+                          <span>{isSubmitting ? 'Sending...' : 'Send Secure Message'}</span>
+                        </>
+                      )}
                     </button>
                   </div>
                 </form>

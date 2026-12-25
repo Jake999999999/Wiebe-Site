@@ -54,6 +54,11 @@ import {
 } from '../data/strongsLexicon';
 import type { SavedVerseBookmark } from '../types/studyBookmarks';
 import {
+  fetchChapterCrossRefs,
+  fetchStrongsCrossRefs,
+  searchAllGhtVerses,
+} from '../utils/staticApiFallback';
+import {
   formatGhtReadablePlainText,
   GHT_GRAMMAR_LEGEND,
   GhtFormattedText,
@@ -63,7 +68,6 @@ import {
 import {
   buildGhtVerseFromRaw,
   BUILTIN_BY_CV,
-  type CompactGreekToken,
   formatGhtUrlParam,
   GHT_BOOK_CACHE,
   GHT_GREEK_BOOK_CACHE,
@@ -78,18 +82,6 @@ import {
 type ReaderMode = 'reading' | 'parallel' | 'interlinear' | 'reverse';
 type ChapterSelection = 'key' | number;
 type GhtTextSize = 'sm' | 'md' | 'lg';
-
-interface ServerGhtSearchMatch {
-  bookId: string;
-  bookName: string;
-  chapter: number;
-  verse: number;
-  reference: string;
-  ght: string;
-  web: string;
-  greek?: string;
-  greekTokens?: CompactGreekToken[];
-}
 
 const DIVISIONS: ('All' | TestamentDivision)[] = [
   'All',
@@ -546,45 +538,27 @@ export function GhtStudyPreview({
     const controller = new AbortController();
     setSearchingAllNt(true);
     const timer = window.setTimeout(() => {
-      fetch(`/api/ght/search?q=${encodeURIComponent(q)}&limit=80`, {
-        signal: controller.signal,
-      })
-        .then((res) => (res.ok ? res.json() : null))
-        .then(
-          (
-            data: {
-              ok?: boolean;
-              total?: number;
-              matches?: ServerGhtSearchMatch[];
-            } | null,
-          ) => {
-            if (controller.signal.aborted) return;
-            if (!data?.ok || !Array.isArray(data.matches)) {
-              setServerSearchResults([]);
-              setServerSearchQuery(q);
-              setServerSearchTotal(0);
-              setSearchingAllNt(false);
-              return;
-            }
-            const verses = data.matches.map((m) =>
-              buildGhtVerseFromRaw(
-                m.bookId,
-                m.bookName,
-                m.chapter,
-                {
-                  v: m.verse,
-                  ght: m.ght,
-                  web: m.web,
-                },
-                m.greek && m.greekTokens ? { g: m.greek, t: m.greekTokens } : null,
-              ),
-            );
-            setServerSearchResults(verses);
-            setServerSearchQuery(q);
-            setServerSearchTotal(typeof data.total === 'number' ? data.total : verses.length);
-            setSearchingAllNt(false);
-          },
-        )
+      searchAllGhtVerses(q, 80, controller.signal)
+        .then(({ total, matches }) => {
+          if (controller.signal.aborted) return;
+          const verses = matches.map((m) =>
+            buildGhtVerseFromRaw(
+              m.bookId,
+              m.bookName,
+              m.chapter,
+              {
+                v: m.verse,
+                ght: m.ght,
+                web: m.web,
+              },
+              m.greek && m.greekTokens ? { g: m.greek, t: m.greekTokens } : null,
+            ),
+          );
+          setServerSearchResults(verses);
+          setServerSearchQuery(q);
+          setServerSearchTotal(total);
+          setSearchingAllNt(false);
+        })
         .catch(() => {
           if (!controller.signal.aborted) {
             setServerSearchResults([]);
@@ -1168,32 +1142,22 @@ export function GhtStudyPreview({
     }
 
     if (toFetch.length === 0) return;
-    let cancelled = false;
+    const controller = new AbortController();
 
     Promise.all(
       toFetch.map(async (key) => {
         const [bookId, ch] = key.split(':');
+        const chNum = parseInt(ch, 10);
         try {
-          const res = await fetch(
-            `/api/ght/crossrefs/chapter?book=${encodeURIComponent(bookId)}&chapter=${encodeURIComponent(ch)}`,
-            { headers: { Accept: 'application/json' } },
-          );
-          if (!res.ok) return [key, {}] as const;
-          const data = (await res.json()) as {
-            ok?: boolean;
-            verses?: Record<string, EssayCrossRefItem[]>;
-          };
-          if (data?.ok && data.verses) {
-            CHAPTER_CROSSREF_CACHE.set(key, data.verses);
-            return [key, data.verses] as const;
-          }
-          return [key, {}] as const;
+          const verses = await fetchChapterCrossRefs(bookId, chNum, controller.signal);
+          CHAPTER_CROSSREF_CACHE.set(key, verses);
+          return [key, verses] as const;
         } catch {
           return [key, {}] as const;
         }
       }),
     ).then((entries) => {
-      if (cancelled) return;
+      if (controller.signal.aborted) return;
       setChapterCrossRefs((prev) => {
         const next = { ...prev };
         for (const [k, map] of entries) {
@@ -1204,7 +1168,7 @@ export function GhtStudyPreview({
     });
 
     return () => {
-      cancelled = true;
+      controller.abort();
     };
   }, [hasOnOpenEssay, visibleChapterKeySignature]);
 
@@ -1227,31 +1191,21 @@ export function GhtStudyPreview({
       return;
     }
 
-    let cancelled = false;
+    const controller = new AbortController();
     setStrongsEssays([]);
 
-    const params = new URLSearchParams({ code: selectedStrongsCode });
-    if (selectedStrongsLemma) params.set('lemma', selectedStrongsLemma);
-
-    fetch(`/api/ght/crossrefs/strongs?${params.toString()}`, {
-      headers: { Accept: 'application/json' },
-    })
-      .then((res) => (res.ok ? res.json() : null))
-      .then((data: { ok?: boolean; essays?: EssayCrossRefItem[] } | null) => {
-        if (cancelled) return;
-        if (data?.ok && Array.isArray(data.essays)) {
-          STRONGS_CROSSREF_CACHE.set(cacheKey, data.essays);
-          setStrongsEssays(data.essays);
-        } else {
-          setStrongsEssays([]);
-        }
+    fetchStrongsCrossRefs(selectedStrongsCode, selectedStrongsLemma, controller.signal)
+      .then((essays) => {
+        if (controller.signal.aborted) return;
+        STRONGS_CROSSREF_CACHE.set(cacheKey, essays);
+        setStrongsEssays(essays);
       })
       .catch(() => {
-        if (!cancelled) setStrongsEssays([]);
+        if (!controller.signal.aborted) setStrongsEssays([]);
       });
 
     return () => {
-      cancelled = true;
+      controller.abort();
     };
   }, [hasOnOpenEssay, selectedStrongsCode, selectedStrongsLemma]);
 

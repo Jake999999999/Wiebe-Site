@@ -1,4 +1,5 @@
 import type { VerbatimArticleDocument } from '../types/verbatimArticle';
+import { assetUrl } from './assetUrl';
 
 // Shared in-memory cache so re-opening or exporting any verbatim essay is instant (0ms)
 const articleDocCache = new Map<string, VerbatimArticleDocument>();
@@ -15,7 +16,7 @@ export async function loadVerbatimArticle(articleId: string): Promise<VerbatimAr
   const existing = inFlightArticleFetches.get(articleId);
   if (existing) return existing;
 
-  const promise = fetch(`/articles/${encodeURIComponent(articleId)}.json`, {
+  const promise = fetch(assetUrl(`/articles/${encodeURIComponent(articleId)}.json`), {
     headers: { Accept: 'application/json' },
   })
     .then((res) => {

@@ -36,6 +36,7 @@ import {
   type GhtStudyLink,
 } from '../data/fullArchiveCatalog';
 import type { GhtVerse } from '../data/ghtNewTestament';
+import { fetchRelatedEssays } from '../utils/staticApiFallback';
 import {
   getStrongsExternalUrl,
   isFullStrongsDictionaryLoaded,
@@ -542,22 +543,19 @@ export function ArticleReaderModal({
     // Immediate offline-safe fallback while server cross-ref query completes
     setRelatedEssays(computeOfflineFallbackRelated(article));
 
-    let cancelled = false;
-    fetch(`/api/articles/${encodeURIComponent(article.id)}/related`, {
-      headers: { Accept: 'application/json' },
-    })
-      .then((res) => (res.ok ? res.json() : null))
-      .then((data: { ok?: boolean; related?: { id: string; sharedRefs: string[] }[] } | null) => {
-        if (cancelled || !data?.ok || !Array.isArray(data.related)) return;
-        RELATED_ESSAYS_CACHE.set(article.id, data.related);
-        setRelatedEssays(resolveEntries(data.related));
+    const controller = new AbortController();
+    fetchRelatedEssays(article.id, controller.signal)
+      .then((related) => {
+        if (controller.signal.aborted || !Array.isArray(related)) return;
+        RELATED_ESSAYS_CACHE.set(article.id, related);
+        setRelatedEssays(resolveEntries(related));
       })
       .catch(() => {
         // Offline fallback already displayed
       });
 
     return () => {
-      cancelled = true;
+      controller.abort();
     };
   }, [article]);
 

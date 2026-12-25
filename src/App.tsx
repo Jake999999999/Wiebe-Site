@@ -42,12 +42,14 @@ import {
 } from './data/strongsLexicon';
 import type { SavedEssayNotesMap, SavedVerseBookmark } from './types/studyBookmarks';
 import { loadVerbatimArticle } from './utils/articleLoader';
+import { assetUrl } from './utils/assetUrl';
 import {
   buildInterlinearTokensFromGreek,
   loadGhtGreekBook,
   parseGhtUrlParam,
   parseReferenceQuery,
 } from './utils/scriptureRefs';
+import { searchAllEssays } from './utils/staticApiFallback';
 
 const ArticleReaderModal = lazy(() =>
   import('./components/ArticleReaderModal').then((m) => ({ default: m.ArticleReaderModal })),
@@ -516,35 +518,21 @@ export default function App() {
     const controller = new AbortController();
     setIsSearchingFullText(true);
     const timer = window.setTimeout(() => {
-      fetch(`/api/articles/search?q=${encodeURIComponent(q)}`, { signal: controller.signal })
-        .then((res) => (res.ok ? res.json() : null))
-        .then(
-          (
-            data: {
-              ok?: boolean;
-              matches?: { id: string; snippet: string; matchCount?: number }[];
-            } | null,
-          ) => {
-            if (controller.signal.aborted) return;
-            if (!data?.ok || !Array.isArray(data.matches)) {
-              setFullTextMatches({});
-              setFullTextMatchQuery(q);
-              setIsSearchingFullText(false);
-              return;
-            }
-            const map: Record<string, FullTextMatchInfo> = {};
-            data.matches.forEach((m, index) => {
-              map[m.id] = {
-                snippet: m.snippet,
-                matchCount: m.matchCount ?? 1,
-                rank: index,
-              };
-            });
-            setFullTextMatches(map);
-            setFullTextMatchQuery(q);
-            setIsSearchingFullText(false);
-          },
-        )
+      searchAllEssays(q, controller.signal)
+        .then((matches) => {
+          if (controller.signal.aborted) return;
+          const map: Record<string, FullTextMatchInfo> = {};
+          matches.forEach((m, index) => {
+            map[m.id] = {
+              snippet: m.snippet,
+              matchCount: m.matchCount ?? 1,
+              rank: index,
+            };
+          });
+          setFullTextMatches(map);
+          setFullTextMatchQuery(q);
+          setIsSearchingFullText(false);
+        })
         .catch(() => {
           if (!controller.signal.aborted) {
             setFullTextMatches({});
@@ -585,7 +573,7 @@ export default function App() {
           ? `?ght=${encodeURIComponent(validGhtParam)}`
           : ''
     }`;
-    const absoluteHeroImage = new URL('/og-card.jpg', origin).toString();
+    const absoluteHeroImage = new URL(assetUrl('/og-card.jpg'), origin).toString();
 
     let canonicalLink = document.querySelector<HTMLLinkElement>('link[rel="canonical"]');
     if (!canonicalLink) {
@@ -1560,8 +1548,9 @@ export default function App() {
                 <div className="mt-8 flex flex-wrap items-center gap-x-6 gap-y-2 border-t border-[var(--color-hairline)] pt-5 text-xs text-[var(--color-ink-muted)]">
                   <span className="font-mono text-[var(--color-ink)]">Reference Charts &amp; PDFs:</span>
                   {EXTRA_STUDY_FILES.map((file) => {
-                    const safeFileHref =
-                      file.url.startsWith('/') || isSafeExternalUrl(file.url)
+                    const safeFileHref = file.url.startsWith('/')
+                      ? assetUrl(file.url)
+                      : isSafeExternalUrl(file.url)
                         ? file.url
                         : 'https://www.wiebefamily.org/interest.htm';
                     return (

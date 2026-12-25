@@ -1,6 +1,10 @@
 import { ArrowRight, BookOpen, Loader2, Search, X } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { FULL_WRITINGS_CATALOG, type CatalogArticle } from '../data/fullArchiveCatalog';
+import {
+  fetchScriptureIndexBook,
+  fetchScriptureIndexSummary,
+} from '../utils/staticApiFallback';
 
 export interface ScriptureBookSummary {
   bookId: string;
@@ -105,18 +109,8 @@ export function ScriptureIndexModal({
     setSummaryLoading(true);
     setSummaryError('');
 
-    fetch('/api/scripture-index', {
-      headers: { Accept: 'application/json' },
-      signal: controller.signal,
-    })
-      .then((res) => {
-        if (!res.ok) throw new Error(`HTTP ${res.status}`);
-        return res.json() as Promise<ScriptureIndexSummaryPayload>;
-      })
+    fetchScriptureIndexSummary(controller.signal)
       .then((data) => {
-        if (!data.ok || !Array.isArray(data.books)) {
-          throw new Error('Unexpected Scripture index response.');
-        }
         cachedSummary = data;
         setSummary(data);
         setSummaryLoading(false);
@@ -160,16 +154,8 @@ export function ScriptureIndexModal({
     setDetailLoading(true);
     setDetailError('');
 
-    fetch(`/api/scripture-index/${encodeURIComponent(selectedBookId)}`, {
-      headers: { Accept: 'application/json' },
-      signal: controller.signal,
-    })
-      .then((res) => {
-        if (!res.ok) throw new Error(`HTTP ${res.status}`);
-        return res.json() as Promise<ScriptureBookDetailPayload>;
-      })
+    fetchScriptureIndexBook(selectedBookId, controller.signal)
       .then((data) => {
-        if (!data.ok || !data.book) throw new Error('Invalid book index response.');
         cachedBookDetails.set(selectedBookId, data);
         setBookDetail(data);
         setDetailLoading(false);

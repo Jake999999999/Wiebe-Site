@@ -24,6 +24,7 @@ import {
   lookupStrongsCode,
 } from '../data/strongsLexicon';
 import { parseReferenceQuery } from '../utils/scriptureRefs';
+import { searchAllEssays, searchAllGhtVerses } from '../utils/staticApiFallback';
 import { formatGhtReadablePlainText } from './GhtFormattedText';
 
 interface QuickJumpModalProps {
@@ -169,25 +170,15 @@ export function QuickJumpModal({
     setLoadingRemote(true);
 
     const timer = window.setTimeout(() => {
-      const articlePromise = fetch(`/api/articles/search?q=${encodeURIComponent(trimmed)}`, {
-        signal: controller.signal,
-      })
-        .then((r) => (r.ok ? r.json() : null))
-        .then((d: { ok?: boolean; matches?: ApiArticleMatch[] } | null) =>
-          d?.ok && Array.isArray(d.matches) ? d.matches.slice(0, 6) : [],
-        )
-        .catch(() => []);
+      const articlePromise = searchAllEssays(trimmed, controller.signal)
+        .then((matches) => matches.slice(0, 6))
+        .catch(() => [] as ApiArticleMatch[]);
 
       const ghtPromise = parsedRef
         ? Promise.resolve<ApiGhtMatch[]>([])
-        : fetch(`/api/ght/search?q=${encodeURIComponent(trimmed)}&limit=6`, {
-            signal: controller.signal,
-          })
-            .then((r) => (r.ok ? r.json() : null))
-            .then((d: { ok?: boolean; matches?: ApiGhtMatch[] } | null) =>
-              d?.ok && Array.isArray(d.matches) ? d.matches.slice(0, 6) : [],
-            )
-            .catch(() => []);
+        : searchAllGhtVerses(trimmed, 6, controller.signal)
+            .then((res) => res.matches.slice(0, 6))
+            .catch(() => [] as ApiGhtMatch[]);
 
       Promise.all([articlePromise, ghtPromise]).then(([aMatches, gMatches]) => {
         if (controller.signal.aborted) return;

@@ -18,6 +18,7 @@ import {
 } from '../data/strongsLexicon';
 import { decodeRobinsonParsing } from '../utils/greekMorphology';
 import { buildInterlinearTokensFromGreek, type CompactGreekToken } from '../utils/scriptureRefs';
+import { fetchStrongsConcordance } from '../utils/staticApiFallback';
 import {
   formatGhtReadablePlainText,
   GhtFormattedText,
@@ -218,21 +219,7 @@ export function StrongsConcordanceModal({
     setLoading(true);
     setError('');
 
-    const params = new URLSearchParams({
-      code: normalizedCode,
-      limit: '180',
-    });
-    if (lemmaForApi) params.set('lemma', lemmaForApi);
-    if (selectedBookId !== 'ALL') params.set('book', selectedBookId);
-
-    fetch(`/api/ght/concordance/strongs?${params.toString()}`, {
-      signal: controller.signal,
-      headers: { Accept: 'application/json' },
-    })
-      .then((res) => {
-        if (!res.ok) throw new Error(`HTTP ${res.status}`);
-        return res.json() as Promise<ConcordancePayload>;
-      })
+    fetchStrongsConcordance(normalizedCode, lemmaForApi, selectedBookId, 180, controller.signal)
       .then((data) => {
         if (controller.signal.aborted) return;
         if (!data?.ok) {

@@ -8,6 +8,7 @@ import {
   getCompactGlossForStrongs,
   loadFullStrongsGreekDictionary,
 } from '../data/strongsLexicon';
+import { assetUrl } from './assetUrl';
 import { decodeRobinsonParsing, transliterateGreek } from './greekMorphology';
 
 export interface LoadedGhtBookChapterVerse {
@@ -72,7 +73,7 @@ export async function loadGhtBook(bookId: string): Promise<LoadedGhtBookPayload>
   const existing = IN_FLIGHT_BOOK_FETCHES.get(safeId);
   if (existing) return existing;
 
-  const promise = fetch(`/ght/${encodeURIComponent(safeId)}.json`, {
+  const promise = fetch(assetUrl(`/ght/${encodeURIComponent(safeId)}.json`), {
     headers: { Accept: 'application/json' },
   })
     .then((res) => {
@@ -101,7 +102,7 @@ export async function loadGhtGreekBook(bookId: string): Promise<LoadedGhtGreekBo
   const existing = IN_FLIGHT_GREEK_FETCHES.get(safeId);
   if (existing) return existing;
 
-  const promise = fetch(`/ght-greek/${encodeURIComponent(safeId)}.json`, {
+  const promise = fetch(assetUrl(`/ght-greek/${encodeURIComponent(safeId)}.json`), {
     headers: { Accept: 'application/json' },
   })
     .then((res) => {

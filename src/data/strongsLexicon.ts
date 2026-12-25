@@ -1,3 +1,5 @@
+import { assetUrl } from '../utils/assetUrl';
+
 export interface StrongsLexiconEntry {
   code: string;
   original: string;
@@ -361,7 +363,7 @@ export async function loadFullStrongsGreekDictionary(): Promise<void> {
   if (FULL_GREEK_DICT) return;
   if (FULL_GREEK_DICT_PROMISE) return FULL_GREEK_DICT_PROMISE;
 
-  FULL_GREEK_DICT_PROMISE = fetch('/ght/strongs-greek.json', {
+  FULL_GREEK_DICT_PROMISE = fetch(assetUrl('/ght/strongs-greek.json'), {
     headers: { Accept: 'application/json' },
   })
     .then((res) => {

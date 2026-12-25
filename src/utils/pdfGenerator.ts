@@ -4,6 +4,7 @@ import type { GhtBook, GhtVerse } from '../data/ghtNewTestament';
 import { lookupStrongsCode } from '../data/strongsLexicon';
 import type { SavedVerseBookmark } from '../types/studyBookmarks';
 import type { BlockNode, InlineNode, VerbatimArticleDocument } from '../types/verbatimArticle';
+import { assetUrl } from './assetUrl';
 
 interface LoadedUnicodeFonts {
   serifRegular: string;
@@ -35,10 +36,10 @@ async function fetchFontBase64(url: string): Promise<string> {
 async function loadUnicodeFonts(): Promise<LoadedUnicodeFonts | null> {
   if (!cachedFontsPromise) {
     cachedFontsPromise = Promise.all([
-      fetchFontBase64('/fonts/DejaVuSerif.ttf'),
-      fetchFontBase64('/fonts/DejaVuSerif-Bold.ttf'),
-      fetchFontBase64('/fonts/DejaVuSans.ttf'),
-      fetchFontBase64('/fonts/DejaVuSans-Bold.ttf'),
+      fetchFontBase64(assetUrl('/fonts/DejaVuSerif.ttf')),
+      fetchFontBase64(assetUrl('/fonts/DejaVuSerif-Bold.ttf')),
+      fetchFontBase64(assetUrl('/fonts/DejaVuSans.ttf')),
+      fetchFontBase64(assetUrl('/fonts/DejaVuSans-Bold.ttf')),
     ])
       .then(([serifRegular, serifBold, sansRegular, sansBold]) => ({
         serifRegular,

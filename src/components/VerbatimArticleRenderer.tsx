@@ -2,6 +2,7 @@ import { ArrowUpRight, Maximize2, Play, X } from 'lucide-react';
 import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
 import { isSafeExternalUrl } from '../data/archiveData';
 import type { BlockNode, InlineNode, VerbatimArticleDocument } from '../types/verbatimArticle';
+import { assetUrl } from '../utils/assetUrl';
 import { findScriptureReferences, type ParsedScriptureRef } from '../utils/scriptureRefs';
 
 type EssayTocItem = VerbatimArticleDocument['toc'][number];
@@ -468,7 +469,7 @@ function renderInlineNodes(nodes: InlineNode[], ctx: RenderCtx, keyPrefix: strin
       return (
         <a
           key={idx}
-          href={node.href}
+          href={assetUrl(node.href)}
           target="_blank"
           rel="noopener noreferrer"
           className={`text-[var(--color-accent-text)] underline decoration-[var(--color-accent-text)]/45 underline-offset-2 transition-colors hover:text-[var(--color-accent-text-hover)] break-words ${
@@ -776,6 +777,7 @@ function renderBlock(
 
     case 'image': {
       if (!isSafeAssetOrLinkUrl(block.src)) return null;
+      const resolvedSrc = assetUrl(block.src);
       const caption =
         block.alt && block.alt !== 'Archived diagram from wiebefamily.org' ? block.alt : '';
       return (
@@ -784,12 +786,12 @@ function renderBlock(
           <figure className="my-6 max-w-2xl">
             <button
               type="button"
-              onClick={() => ctx.onOpenLightbox({ src: block.src, alt: block.alt })}
+              onClick={() => ctx.onOpenLightbox({ src: resolvedSrc, alt: block.alt })}
               aria-label={`Enlarge figure: ${caption || 'Archived diagram'}`}
               className="group relative block overflow-hidden rounded-lg border border-[var(--color-hairline)] bg-white p-1.5 text-left transition-colors hover:border-[var(--color-accent-text)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-accent-text)]"
             >
               <img
-                src={block.src}
+                src={resolvedSrc}
                 alt={block.alt}
                 loading="lazy"
                 decoding="async"

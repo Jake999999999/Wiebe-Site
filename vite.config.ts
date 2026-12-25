@@ -2,12 +2,83 @@ import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
 import fs from 'fs';
 import path from 'path';
+import {fileURLToPath} from 'url';
 import {defineConfig} from 'vite';
 import {VitePWA} from 'vite-plugin-pwa';
 
-export default defineConfig(() => {
+const CONFIG_DIR = path.dirname(fileURLToPath(import.meta.url));
+
+function normalizeBasePath(raw?: string): string {
+  const trimmed = (raw || '/').trim();
+  if (!trimmed || trimmed === '/') return '/';
+  const withLeading = trimmed.startsWith('/') ? trimmed : `/${trimmed}`;
+  return withLeading.endsWith('/') ? withLeading : `${withLeading}/`;
+}
+
+function normalizeSiteOrigin(raw?: string): string {
+  const fallback = 'https://www.wiebefamily.org';
+  const trimmed = (raw || '').trim().replace(/\/+$/, '');
+  if (!trimmed) return fallback;
+  try {
+    const parsed = new URL(trimmed);
+    if (parsed.protocol === 'https:' || parsed.protocol === 'http:') {
+      return parsed.origin;
+    }
+  } catch {
+    // fallback below
+  }
+  return fallback;
+}
+
+function escapeHtmlAttr(value: string): string {
+  return value
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+}
+
+export default defineConfig(({mode}) => {
+  const base = normalizeBasePath(process.env.VITE_BASE_PATH);
+  const isStaticPages = mode === 'pages' || process.env.VITE_STATIC_PAGES === 'true';
+  const siteOrigin = normalizeSiteOrigin(process.env.SITE_ORIGIN || process.env.CANONICAL_ORIGIN);
+  const publicBaseUrl = `${siteOrigin}${base}`.replace(/\/+$/, '');
+
   return {
+    base,
+    define: {
+      'import.meta.env.VITE_STATIC_PAGES': JSON.stringify(isStaticPages ? 'true' : ''),
+    },
     plugins: [
+      {
+        name: 'rewrite-static-pages-html',
+        transformIndexHtml(html: string): string {
+          if (!isStaticPages && base === '/') return html;
+          const safeCanonical = escapeHtmlAttr(`${publicBaseUrl}/`);
+          const safeOgImage = escapeHtmlAttr(`${publicBaseUrl}/og-card.jpg`);
+          return html
+            .replace(
+              /<link rel="canonical" href="[^"]*"\s*\/?>/,
+              () => `<link rel="canonical" href="${safeCanonical}" />`,
+            )
+            .replace(
+              /<meta property="og:url" content="[^"]*"\s*\/?>/,
+              () => `<meta property="og:url" content="${safeCanonical}" />`,
+            )
+            .replace(
+              /<meta property="og:image" content="[^"]*"\s*\/?>/,
+              () => `<meta property="og:image" content="${safeOgImage}" />`,
+            )
+            .replace(
+              /<meta name="twitter:image" content="[^"]*"\s*\/?>/,
+              () => `<meta name="twitter:image" content="${safeOgImage}" />`,
+            )
+            .replace(
+              /href="\/(apple-touch-icon\.png|icon\.svg|pwa-192x192\.png)"/g,
+              (_m: string, file: string) => `href="${escapeHtmlAttr(`${base}${file}`)}"`,
+            );
+        },
+      },
       react(),
       tailwindcss(),
       VitePWA({
@@ -20,7 +91,7 @@ export default defineConfig(() => {
           'pwa-maskable-512x512.png',
         ],
         manifest: {
-          id: '/',
+          id: base,
           name: 'Wiebe Family Archive',
           short_name: 'WiebeArchive',
           description:
@@ -28,23 +99,23 @@ export default defineConfig(() => {
           theme_color: '#1e3a8a',
           background_color: '#fafaf8',
           display: 'standalone',
-          start_url: '/',
-          scope: '/',
+          start_url: base,
+          scope: base,
           icons: [
             {
-              src: '/pwa-192x192.png',
+              src: `${base}pwa-192x192.png`,
               sizes: '192x192',
               type: 'image/png',
               purpose: 'any',
             },
             {
-              src: '/pwa-512x512.png',
+              src: `${base}pwa-512x512.png`,
               sizes: '512x512',
               type: 'image/png',
               purpose: 'any',
             },
             {
-              src: '/pwa-maskable-512x512.png',
+              src: `${base}pwa-maskable-512x512.png`,
               sizes: '512x512',
               type: 'image/png',
               purpose: 'maskable',
@@ -53,6 +124,7 @@ export default defineConfig(() => {
         },
         workbox: {
           globPatterns: ['**/*.{js,css,html,ico,png,svg,woff,woff2}'],
+          navigateFallbackDenylist: [/\.htm$/i, /\.txt$/i, /\.xml$/i, /\.pdf$/i, /\/api\//],
           maximumFileSizeToCacheInBytes: 5 * 1024 * 1024,
           runtimeCaching: [
             {
@@ -63,6 +135,18 @@ export default defineConfig(() => {
                 expiration: {
                   maxEntries: 120,
                   maxAgeSeconds: 60 * 60 * 24 * 60,
+                },
+                cacheableResponse: { statuses: [0, 200] },
+              },
+            },
+            {
+              urlPattern: /\/static-api\/.*\.json$/i,
+              handler: 'StaleWhileRevalidate',
+              options: {
+                cacheName: 'archive-static-api-cache',
+                expiration: {
+                  maxEntries: 180,
+                  maxAgeSeconds: 60 * 60 * 24 * 30,
                 },
                 cacheableResponse: { statuses: [0, 200] },
               },
@@ -192,8 +276,8 @@ export default defineConfig(() => {
           if (error) {
             return;
           }
-          const distDir = path.resolve(__dirname, 'dist');
-          const srcAssets = path.resolve(__dirname, 'src/assets');
+          const distDir = path.resolve(CONFIG_DIR, 'dist');
+          const srcAssets = path.resolve(CONFIG_DIR, 'src/assets');
           const distAssets = path.resolve(distDir, 'src/assets');
           if (fs.existsSync(distDir) && fs.existsSync(srcAssets)) {
             fs.cpSync(srcAssets, distAssets, {recursive: true, force: true});
@@ -203,7 +287,7 @@ export default defineConfig(() => {
     ],
     resolve: {
       alias: {
-        '@': path.resolve(__dirname, '.'),
+        '@': path.resolve(CONFIG_DIR, '.'),
       },
     },
     server: {
