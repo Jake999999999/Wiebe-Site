@@ -92,6 +92,7 @@ export function ScriptureIndexModal({
 
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape' && isTopmostRef.current) {
+        if (document.querySelector('[data-top-overlay="true"]')) return;
         event.preventDefault();
         onCloseRef.current();
       }
@@ -218,7 +219,7 @@ export function ScriptureIndexModal({
         if (event.target === event.currentTarget) onClose();
       }}
     >
-      <div className="relative flex h-full w-full max-w-5xl flex-col overflow-hidden bg-[var(--color-paper)] sm:max-h-[90vh] sm:rounded-xl sm:border sm:border-[var(--color-hairline)] sm:shadow-2xl">
+      <div className="relative flex h-full w-full max-w-[85rem] flex-col overflow-hidden bg-[var(--color-paper)] sm:max-h-[90vh] sm:rounded-xl sm:border sm:border-[var(--color-hairline)] sm:shadow-2xl">
         {/* Header */}
         <div className="flex items-start justify-between gap-4 border-b border-[var(--color-hairline)] bg-[var(--color-surface)] px-5 py-4 sm:px-7">
           <div className="min-w-0">
@@ -273,7 +274,7 @@ export function ScriptureIndexModal({
         ) : (
           <div className="grid min-h-0 flex-1 grid-cols-1 lg:grid-cols-12">
             {/* Left Column: Canonical Book Grid */}
-            <div className="flex min-h-0 flex-col border-b border-[var(--color-hairline)] bg-[var(--color-paper)] lg:col-span-5 lg:border-r lg:border-b-0">
+            <div className="flex min-h-0 flex-col border-b border-[var(--color-hairline)] bg-[var(--color-paper)] lg:col-span-5 lg:border-r lg:border-b-0 xl:col-span-4">
               <div className="space-y-3 border-b border-[var(--color-hairline)] p-4">
                 <div
                   role="group"
@@ -334,7 +335,7 @@ export function ScriptureIndexModal({
                         <p className="font-mono text-[11px] font-medium tracking-wide text-[var(--color-ink-muted)]">
                           New Testament ({filteredBooks.nt.length})
                         </p>
-                        <div className="mt-2 grid grid-cols-2 gap-1.5 sm:grid-cols-3 lg:grid-cols-2">
+                        <div className="mt-2 grid grid-cols-2 gap-1.5 sm:grid-cols-3 lg:grid-cols-2 2xl:grid-cols-3">
                           {filteredBooks.nt.map((book) => {
                             const active = book.bookId === selectedBookId;
                             const hasCitations = book.essayCount > 0;
@@ -372,7 +373,7 @@ export function ScriptureIndexModal({
                         <p className="font-mono text-[11px] font-medium tracking-wide text-[var(--color-ink-muted)]">
                           Old Testament ({filteredBooks.ot.length})
                         </p>
-                        <div className="mt-2 grid grid-cols-2 gap-1.5 sm:grid-cols-3 lg:grid-cols-2">
+                        <div className="mt-2 grid grid-cols-2 gap-1.5 sm:grid-cols-3 lg:grid-cols-2 2xl:grid-cols-3">
                           {filteredBooks.ot.map((book) => {
                             const active = book.bookId === selectedBookId;
                             const hasCitations = book.essayCount > 0;
@@ -410,7 +411,7 @@ export function ScriptureIndexModal({
             </div>
 
             {/* Right Column: Essays Citing Selected Book */}
-            <div ref={detailScrollRef} className="min-h-0 flex-1 overflow-y-auto bg-[var(--color-surface)] p-5 sm:p-6 lg:col-span-7">
+            <div ref={detailScrollRef} className="min-h-0 flex-1 overflow-y-auto bg-[var(--color-surface)] p-5 sm:p-6 lg:col-span-7 xl:col-span-8">
               {selectedBookSummary && (
                 <div className="flex flex-wrap items-start justify-between gap-3 border-b border-[var(--color-hairline)] pb-4">
                   <div>
@@ -474,11 +475,14 @@ export function ScriptureIndexModal({
                   </p>
                 </div>
               ) : bookDetail ? (
-                <ul className="mt-2 divide-y divide-[var(--color-hairline)]">
+                <ul className="mt-4 grid grid-cols-1 gap-3.5 xl:grid-cols-2">
                   {bookDetail.essays.map((item) => {
                     const catalogMeta = CATALOG_BY_ID.get(item.id);
                     return (
-                      <li key={item.id} className="py-4">
+                      <li
+                        key={item.id}
+                        className="rounded-lg border border-[var(--color-hairline)] bg-[var(--color-paper)] p-4"
+                      >
                         <div className="flex flex-wrap items-baseline justify-between gap-2">
                           <button
                             type="button"

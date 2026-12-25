@@ -37,7 +37,13 @@ export function Navbar({
     if (!mobileOpen) return;
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
-        if (document.querySelector('[role="dialog"][aria-modal="true"]')) return;
+        if (
+          document.querySelector(
+            '[role="dialog"][aria-modal="true"], [role="alertdialog"][aria-modal="true"], [data-top-overlay="true"]',
+          )
+        ) {
+          return;
+        }
         setMobileOpen(false);
       }
     };
@@ -47,7 +53,7 @@ export function Navbar({
 
   return (
     <header className="no-print sticky top-0 z-40 border-b border-[var(--color-hairline)] bg-[var(--color-paper)]/95 backdrop-blur-sm transition-colors duration-200">
-      <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-3 px-4 sm:px-6 lg:px-8 xl:gap-6">
+      <div className="mx-auto flex h-16 max-w-[92.5rem] items-center justify-between gap-3 px-4 sm:px-6 lg:px-8 xl:gap-6 xl:px-10">
         {/* Zone 1: Single-line Brand Wordmark */}
         <a
           href="#top"
@@ -59,7 +65,7 @@ export function Navbar({
         {/* Zone 2: 5 concise single-line navigation links */}
         <nav
           aria-label="Primary navigation"
-          className="hidden lg:flex items-center gap-4 text-sm font-medium text-[var(--color-ink-muted)] xl:gap-6"
+          className="hidden lg:flex items-center gap-4 text-sm font-medium text-[var(--color-ink-muted)] xl:gap-7 2xl:gap-8"
         >
           {NAV_LINKS.map((item) => (
             <a

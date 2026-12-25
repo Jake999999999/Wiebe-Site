@@ -67,6 +67,7 @@ export function KeyboardShortcutsModal({
 
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape' && isTopmostRef.current) {
+        if (document.querySelector('[data-top-overlay="true"]')) return;
         e.preventDefault();
         onCloseRef.current();
       }

@@ -456,6 +456,7 @@ export function QuickJumpModal({
   useEffect(() => {
     if (!open) return;
     const onKeyDown = (e: KeyboardEvent) => {
+      if (document.querySelector('[data-top-overlay="true"]')) return;
       if (e.key === 'Escape') {
         e.preventDefault();
         onClose();
@@ -540,7 +541,7 @@ export function QuickJumpModal({
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      <div className="flex max-h-[80vh] w-full max-w-2xl flex-col overflow-hidden rounded-xl border border-[var(--color-hairline)] bg-[var(--color-paper)] shadow-2xl">
+      <div className="flex max-h-[80vh] w-full max-w-3xl flex-col overflow-hidden rounded-xl border border-[var(--color-hairline)] bg-[var(--color-paper)] shadow-2xl">
         {/* Search Input Bar */}
         <div className="flex items-center gap-3 border-b border-[var(--color-hairline)] bg-[var(--color-surface)] px-4 py-3.5">
           {loadingRemote ? (

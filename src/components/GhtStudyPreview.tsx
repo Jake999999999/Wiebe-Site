@@ -328,12 +328,18 @@ export function GhtStudyPreview({
   );
   const [strongsEssays, setStrongsEssays] = useState<EssayCrossRefItem[]>([]);
   const [showStickyChapterBar, setShowStickyChapterBar] = useState<boolean>(false);
+  const [isWidescreenDocked, setIsWidescreenDocked] = useState<boolean>(() =>
+    typeof window !== 'undefined' && typeof window.matchMedia === 'function'
+      ? window.matchMedia('(min-width: 1440px)').matches
+      : false,
+  );
 
   const sectionRef = useRef<HTMLElement | null>(null);
   const chapterStripRef = useRef<HTMLDivElement | null>(null);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const modeTabRefs = useRef<(HTMLButtonElement | null)[]>([]);
   const printCleanupRef = useRef<(() => void) | null>(null);
+  const railScrollRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
     return () => {
@@ -378,22 +384,45 @@ export function GhtStudyPreview({
   onInsightDrawerChangeRef.current = onInsightDrawerChange;
   const hasOnOpenEssay = Boolean(onOpenEssay);
 
-  // Notify parent when docked bottom inspector or passage selection bar opens or closes (avoids Back-to-Top overlap)
+  useEffect(() => {
+    if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return;
+    const mq = window.matchMedia('(min-width: 1440px)');
+    const onChange = (event: MediaQueryListEvent) => setIsWidescreenDocked(event.matches);
+    setIsWidescreenDocked(mq.matches);
+    if (typeof mq.addEventListener === 'function') {
+      mq.addEventListener('change', onChange);
+      return () => mq.removeEventListener('change', onChange);
+    }
+    if (typeof mq.addListener === 'function') {
+      mq.addListener(onChange);
+      return () => mq.removeListener(onChange);
+    }
+    return undefined;
+  }, []);
+
+  // Reset docked widescreen inspector scroll position when switching words, grammar notes, or chapters
+  useEffect(() => {
+    if (railScrollRef.current) {
+      railScrollRef.current.scrollTop = 0;
+    }
+  }, [selectedToken, activeGrammarTip, selectedBookId, selectedChapter]);
+
+  // Notify parent when floating bottom inspector or passage selection bar opens or closes (avoids Back-to-Top overlap below 1440px)
   useEffect(() => {
     onInsightDrawerChangeRef.current?.(
-      Boolean(activeGrammarTip || selectedToken || selectedVerseIds.size > 0),
+      !isWidescreenDocked && Boolean(activeGrammarTip || selectedToken || selectedVerseIds.size > 0),
     );
     return () => {
       onInsightDrawerChangeRef.current?.(false);
     };
-  }, [activeGrammarTip, selectedToken, selectedVerseIds.size]);
+  }, [isWidescreenDocked, activeGrammarTip, selectedToken, selectedVerseIds.size]);
 
-  // Allow dismissing the docked bottom insight drawer or verse selection with Escape (only when no modal dialog is open above it)
+  // Allow dismissing the docked bottom insight drawer or verse selection with Escape (only when no modal dialog or top overlay is open above it)
   useEffect(() => {
     if (!activeGrammarTip && !selectedToken && selectedVerseIds.size === 0) return;
     const onKeyDown = (e: globalThis.KeyboardEvent) => {
       if (e.key === 'Escape') {
-        if (document.querySelector('[role="dialog"][aria-modal="true"]')) return;
+        if (document.querySelector('[role="dialog"][aria-modal="true"], [data-top-overlay="true"]')) return;
         if (activeGrammarTip || selectedToken) {
           setActiveGrammarTip(null);
           setSelectedToken(null);
@@ -816,6 +845,50 @@ export function GhtStudyPreview({
     () => formatSelectedPassageLabel(selectedVersesList),
     [selectedVersesList],
   );
+
+  const activeChapterCrossRefKey =
+    typeof selectedChapter === 'number' ? `${activeBook.id}:${selectedChapter}` : null;
+  const isChapterCrossRefsLoaded =
+    activeChapterCrossRefKey !== null &&
+    Object.prototype.hasOwnProperty.call(chapterCrossRefs, activeChapterCrossRefKey);
+
+  const activeChapterEssays = useMemo(() => {
+    if (!activeChapterCrossRefKey) return [];
+    const activeChMap = chapterCrossRefs[activeChapterCrossRefKey];
+    if (!activeChMap) return [];
+    const chapterEssayMap = new Map<
+      string,
+      { id: string; title: string; query: string; snippet: string; verses: number[] }
+    >();
+    for (const [vStr, refs] of Object.entries(activeChMap)) {
+      const vNum = Number(vStr);
+      for (const item of refs) {
+        const existing = chapterEssayMap.get(item.id);
+        if (existing) {
+          if (Number.isFinite(vNum) && !existing.verses.includes(vNum)) {
+            existing.verses.push(vNum);
+          }
+        } else {
+          chapterEssayMap.set(item.id, {
+            id: item.id,
+            title: item.title,
+            query: item.query,
+            snippet: item.snippet,
+            verses: Number.isFinite(vNum) ? [vNum] : [],
+          });
+        }
+      }
+    }
+    return Array.from(chapterEssayMap.values())
+      .map((entry) => ({
+        ...entry,
+        verses: [...entry.verses].sort((a, b) => a - b),
+      }))
+      .sort((a, b) => b.verses.length - a.verses.length || (a.verses[0] ?? 999) - (b.verses[0] ?? 999));
+  }, [chapterCrossRefs, activeChapterCrossRefKey]);
+
+  const isStickyChapterBarVisible =
+    showStickyChapterBar && typeof selectedChapter === 'number' && !normQuery;
 
   const handleToggleSelectVerse = (verse: GhtVerse, shiftKey: boolean) => {
     setActiveGrammarTip(null);
@@ -1251,11 +1324,17 @@ export function GhtStudyPreview({
     printCleanupRef.current?.();
     const root = document.documentElement;
     root.classList.add('print-ght-only');
-    const mql = window.matchMedia?.('print');
+    const mql = typeof window.matchMedia === 'function' ? window.matchMedia('print') : null;
     const cleanup = () => {
       root.classList.remove('print-ght-only');
       window.removeEventListener('afterprint', cleanup);
-      mql?.removeEventListener?.('change', onMediaChange);
+      if (mql) {
+        if (typeof mql.removeEventListener === 'function') {
+          mql.removeEventListener('change', onMediaChange);
+        } else if (typeof mql.removeListener === 'function') {
+          mql.removeListener(onMediaChange);
+        }
+      }
       if (printCleanupRef.current === cleanup) {
         printCleanupRef.current = null;
       }
@@ -1265,7 +1344,13 @@ export function GhtStudyPreview({
     };
     printCleanupRef.current = cleanup;
     window.addEventListener('afterprint', cleanup, { once: true });
-    mql?.addEventListener?.('change', onMediaChange);
+    if (mql) {
+      if (typeof mql.addEventListener === 'function') {
+        mql.addEventListener('change', onMediaChange);
+      } else if (typeof mql.addListener === 'function') {
+        mql.addListener(onMediaChange);
+      }
+    }
     window.print();
   };
 
@@ -1274,7 +1359,13 @@ export function GhtStudyPreview({
     if (shortcutsDisabled || typeof selectedChapter !== 'number' || normQuery) return;
     const onKeyDown = (e: globalThis.KeyboardEvent) => {
       if (e.metaKey || e.ctrlKey || e.shiftKey) return;
-      if (document.querySelector('[role="dialog"][aria-modal="true"]')) return;
+      if (
+        document.querySelector(
+          '[role="dialog"][aria-modal="true"], [role="alertdialog"][aria-modal="true"], [data-top-overlay="true"]',
+        )
+      ) {
+        return;
+      }
       const target = e.target as HTMLElement | null;
       if (
         target &&
@@ -1389,7 +1480,7 @@ export function GhtStudyPreview({
           aria-label="Current GHT chapter quick navigation"
           className="no-print fixed top-16 right-0 left-0 z-30 hidden border-b border-[var(--color-hairline)] bg-[var(--color-paper)]/95 backdrop-blur-sm sm:block"
         >
-          <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-4 py-2 sm:px-6 lg:px-8">
+          <div className="mx-auto flex max-w-[92.5rem] items-center justify-between gap-4 px-4 py-2 sm:px-6 lg:px-8 xl:px-10">
             <div className="flex min-w-0 items-center gap-2.5 text-xs">
               <BookOpen className="h-3.5 w-3.5 shrink-0 text-[var(--color-accent-text)]" aria-hidden="true" />
               <span className="truncate font-serif text-sm font-medium text-[var(--color-ink)]">
@@ -1468,10 +1559,10 @@ export function GhtStudyPreview({
           </div>
         </div>
       )}
-      <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
+      <div className="mx-auto max-w-[92.5rem] px-4 sm:px-6 lg:px-8 xl:px-10">
         {/* Section Header */}
         <div className="ght-screen-header flex flex-col gap-5 xl:flex-row xl:items-end xl:justify-between">
-          <div className="min-w-0 max-w-2xl">
+          <div className="min-w-0 max-w-3xl">
             <p className="font-mono text-xs tracking-wide text-[var(--color-ink-muted)]">
               01. Garth&apos;s Hyper-literal Translation (GHT) · All 27 Books · 260 Chapters · 7,956 Verses · Full Byzantine Koine Greek
             </p>
@@ -1656,7 +1747,7 @@ export function GhtStudyPreview({
             })}
           </div>
 
-          <div className="relative w-full lg:min-w-[22rem] lg:max-w-[26rem] lg:flex-1">
+          <div className="relative w-full lg:min-w-[22rem] lg:max-w-[28rem] lg:flex-1 xl:max-w-[32rem]">
             <label htmlFor="ght-search" className="sr-only">
               Jump to a verse (e.g. John 3:16), Strong&apos;s number (G4102 / 3982), Greek, or English word
             </label>
@@ -2402,7 +2493,9 @@ export function GhtStudyPreview({
             </div>
           )}
 
-          {/* Verses Output */}
+          {/* Verses Output + Widescreen Sticky Greek & Study Inspector Rail */}
+          <div className="min-[1440px]:grid min-[1440px]:grid-cols-12 min-[1440px]:items-start min-[1440px]:gap-7 print:block">
+            <div className="min-w-0 min-[1440px]:col-span-9 print:w-full">
           {displayedVerses.length === 0 ? (
             loadingBook ? (
               <div className="flex flex-col items-center justify-center gap-3 py-12 text-center">
@@ -3228,16 +3321,390 @@ export function GhtStudyPreview({
               )}
             </div>
           )}
+            </div>
+
+            {/* Widescreen Persistent Docked Greek, Grammar & Chapter Study Inspector Rail (>= 1440px) */}
+            <aside
+              aria-label="Greek lexicon and chapter study inspector"
+              className={`no-print hidden min-[1440px]:col-span-3 min-[1440px]:mt-6 min-[1440px]:block min-[1440px]:sticky transition-[top] duration-150 ${
+                isStickyChapterBarVisible ? 'min-[1440px]:top-[7.25rem]' : 'min-[1440px]:top-20'
+              }`}
+            >
+              <div
+                ref={railScrollRef}
+                className={`${
+                  isStickyChapterBarVisible
+                    ? 'max-h-[calc(100vh-8.75rem)]'
+                    : 'max-h-[calc(100vh-6.25rem)]'
+                } space-y-4 overflow-y-auto rounded-xl border border-[var(--color-hairline)] bg-[var(--color-paper)] p-4`}
+              >
+                {selectedToken ? (
+                  <div className="space-y-3" aria-live="polite">
+                    <div className="flex items-start justify-between gap-2 border-b border-[var(--color-hairline)] pb-2.5">
+                      <div className="min-w-0">
+                        <p className="font-mono text-[11px] font-medium text-[var(--color-accent-text)] tabular-nums">
+                          {selectedToken.verseRef} · Word #{selectedToken.tokenIndex + 1}
+                        </p>
+                        <p className="mt-0.5 font-mono text-[11px] text-[var(--color-ink-muted)] tabular-nums">
+                          Strong&apos;s {selectedToken.token.strongs} · {selectedToken.token.parsing}
+                        </p>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => setSelectedToken(null)}
+                        aria-label="Close word inspector"
+                        className="rounded-md p-1 text-[var(--color-ink-muted)] transition-colors hover:bg-[var(--color-stone-wash)] hover:text-[var(--color-ink)] shrink-0"
+                      >
+                        <X className="h-4 w-4" aria-hidden="true" />
+                      </button>
+                    </div>
+
+                    <div>
+                      <p className="font-serif text-xl font-medium text-[var(--color-ink)]">
+                        <span lang="el">{selectedToken.token.greek}</span>
+                      </p>
+                      <p className="mt-0.5 font-mono text-xs text-[var(--color-ink-muted)]">
+                        {selectedToken.token.transliteration}
+                        {inspectedLexicon && inspectedLexicon.original !== selectedToken.token.greek && (
+                          <span lang="el" className="ml-1.5 font-serif text-[var(--color-ink)]">
+                            · lemma: {inspectedLexicon.original}
+                          </span>
+                        )}
+                      </p>
+                      <p className="mt-2 text-xs text-[var(--color-ink)]">
+                        <span className="font-semibold text-[var(--color-accent-text)]">GHT Gloss: </span>
+                        &ldquo;{selectedToken.token.english}&rdquo;
+                      </p>
+                      {(selectedToken.token.standardEnglish || inspectedLexicon?.englishTranslations) && (
+                        <p className="mt-1.5 text-xs leading-relaxed text-[var(--color-ink)]">
+                          <span className="font-semibold text-[var(--color-ink-muted)]">
+                            Regular English (KJV/ESV/NASB):{' '}
+                          </span>
+                          {selectedToken.token.standardEnglish || inspectedLexicon?.englishTranslations}
+                        </p>
+                      )}
+                      {inspectedLexicon?.definition &&
+                        inspectedLexicon.definition !== selectedToken.token.note && (
+                          <p className="mt-2 text-xs leading-relaxed text-[var(--color-ink-muted)]">
+                            {inspectedLexicon.definition}
+                          </p>
+                        )}
+                      {selectedToken.token.note && (
+                        <p className="mt-1.5 text-xs leading-relaxed text-[var(--color-ink-muted)]">
+                          {selectedToken.token.note}
+                        </p>
+                      )}
+                    </div>
+
+                    {onOpenEssay && strongsEssays.length > 0 && (
+                      <div className="space-y-1.5 border-t border-[var(--color-hairline)] pt-3">
+                        <p className="font-mono text-[11px] font-medium text-[var(--color-ink-muted)] tabular-nums">
+                          Garth&apos;s Essays ({strongsEssays.length})
+                        </p>
+                        <ul className="space-y-1.5">
+                          {strongsEssays.slice(0, 5).map((essayRef) => (
+                            <li key={`rail-xref-${essayRef.id}`}>
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setSelectedToken(null);
+                                  onOpenEssay(essayRef.id, essayRef.query);
+                                }}
+                                title={essayRef.snippet}
+                                className="inline-flex max-w-full items-start gap-1.5 text-left text-xs font-medium text-[var(--color-accent-text)] hover:underline underline-offset-4"
+                              >
+                                <FileText className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                                <span className="line-clamp-2">{essayRef.title}</span>
+                              </button>
+                            </li>
+                          ))}
+                        </ul>
+                      </div>
+                    )}
+
+                    <div className="flex flex-col gap-2 border-t border-[var(--color-hairline)] pt-3">
+                      {onOpenConcordance && /^G\d{1,4}$/i.test(selectedToken.token.strongs) && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            const code = selectedToken.token.strongs;
+                            const lemma = inspectedLexicon?.original || selectedToken.token.greek;
+                            setSelectedToken(null);
+                            onOpenConcordance(code, lemma);
+                          }}
+                          className="inline-flex min-h-[34px] w-full items-center justify-center gap-1.5 rounded-md bg-[var(--color-accent-bg)] px-3 py-1.5 text-xs font-medium text-white transition-colors hover:bg-[var(--color-accent-bg-hover)] whitespace-nowrap"
+                        >
+                          <BookOpen className="h-3.5 w-3.5" aria-hidden="true" />
+                          <span>Full Concordance ({selectedToken.token.strongs})</span>
+                        </button>
+                      )}
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        {/^G\d{1,4}$/i.test(selectedToken.token.strongs) && (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setSearchQuery(selectedToken.token.strongs);
+                              setSelectedToken(null);
+                            }}
+                            className="inline-flex items-center gap-1 text-xs font-medium text-[var(--color-accent-text)] hover:underline underline-offset-4 whitespace-nowrap"
+                          >
+                            <Search className="h-3 w-3" aria-hidden="true" />
+                            <span>Filter in Reader</span>
+                          </button>
+                        )}
+                        <a
+                          href={getStrongsExternalUrl(selectedToken.token.strongs)}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex items-center gap-1 text-xs font-medium text-[var(--color-ink-muted)] hover:text-[var(--color-ink)] hover:underline underline-offset-4 whitespace-nowrap"
+                        >
+                          <span>BibleHub ({selectedToken.token.strongs})</span>
+                          <ArrowUpRight className="h-3 w-3" aria-hidden="true" />
+                        </a>
+                      </div>
+                    </div>
+                  </div>
+                ) : activeGrammarTip ? (
+                  <div className="space-y-2.5" aria-live="polite">
+                    <div className="flex items-start justify-between gap-2 border-b border-[var(--color-hairline)] pb-2.5">
+                      <div className="min-w-0">
+                        <p className="font-mono text-[11px] font-medium text-[var(--color-accent-text)]">
+                          GHT Nuance &amp; Grammar
+                        </p>
+                        <p className="mt-0.5 font-serif text-base font-semibold text-[var(--color-ink)]">
+                          {activeGrammarTip.title}
+                        </p>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => setActiveGrammarTip(null)}
+                        aria-label="Close grammar insight"
+                        className="rounded-md p-1 text-[var(--color-ink-muted)] transition-colors hover:bg-[var(--color-stone-wash)] hover:text-[var(--color-ink)] shrink-0"
+                      >
+                        <X className="h-4 w-4" aria-hidden="true" />
+                      </button>
+                    </div>
+                    <p className="font-mono text-xs text-[var(--color-ink-muted)]">
+                      GHT: <span className="text-[var(--color-ink)]">{activeGrammarTip.rawSample}</span>
+                    </p>
+                    {activeGrammarTip.alternates && activeGrammarTip.alternates.length > 0 && (
+                      <p className="text-xs leading-relaxed text-[var(--color-ink)]">
+                        <span className="font-medium text-[var(--color-accent-text)]">Also translated as: </span>
+                        <span className="italic">{activeGrammarTip.alternates.join(', ')}</span>
+                      </p>
+                    )}
+                    {activeGrammarTip.suffixNote && (
+                      <p className="text-xs leading-relaxed text-[var(--color-ink)]">
+                        <span className="font-medium text-[var(--color-accent-text)]">Greek ending: </span>
+                        {activeGrammarTip.suffixNote}
+                      </p>
+                    )}
+                    <p className="text-xs leading-relaxed text-[var(--color-ink-muted)]">
+                      {activeGrammarTip.plainSummary}
+                    </p>
+                  </div>
+                ) : (
+                  <div className="space-y-4">
+                    <div className="border-b border-[var(--color-hairline)] pb-3">
+                      <p className="font-mono text-[11px] font-medium text-[var(--color-accent-text)]">
+                        Greek &amp; Study Inspector
+                      </p>
+                      <p className="mt-1 font-serif text-base font-medium text-[var(--color-ink)]">
+                        {normQuery && !parsedRefQuery
+                          ? 'Search Results Companion'
+                          : typeof selectedChapter === 'number'
+                            ? `${activeBook.name} · Chapter ${selectedChapter}`
+                            : `${activeBook.name} · Key Study Verses`}
+                      </p>
+                      <p className="mt-1.5 text-xs leading-relaxed text-[var(--color-ink-muted)]">
+                        Click any Koine Greek word or underlined GHT phrase in a verse to inspect
+                        Strong&apos;s definitions, Robinson parsing, and cross-referenced essays here.
+                      </p>
+                    </div>
+
+                    {onOpenEssay && typeof selectedChapter === 'number' && !normQuery && (
+                      <div className="space-y-2 border-b border-[var(--color-hairline)] pb-3.5">
+                        <p className="font-mono text-[11px] font-medium text-[var(--color-ink-muted)] tabular-nums">
+                          Garth&apos;s Essays Citing {activeBook.shortName} {selectedChapter}
+                          {isChapterCrossRefsLoaded ? ` (${activeChapterEssays.length})` : ''}
+                        </p>
+                        {!isChapterCrossRefsLoaded ? (
+                          <p className="text-xs leading-relaxed text-[var(--color-ink-muted)]">
+                            Checking essay cross-references…
+                          </p>
+                        ) : activeChapterEssays.length > 0 ? (
+                          <ul className="space-y-2">
+                            {activeChapterEssays.slice(0, 6).map((essay) => (
+                              <li key={`companion-${essay.id}`} className="text-xs">
+                                <button
+                                  type="button"
+                                  onClick={() => onOpenEssay(essay.id, essay.query)}
+                                  title={essay.snippet}
+                                  className="inline-flex max-w-full items-start gap-1.5 text-left font-medium text-[var(--color-accent-text)] hover:underline underline-offset-4"
+                                >
+                                  <FileText className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                                  <span className="line-clamp-2">{essay.title}</span>
+                                </button>
+                                {essay.verses.length > 0 && (
+                                  <p className="mt-0.5 pl-5 font-mono text-[10px] text-[var(--color-ink-muted)] tabular-nums">
+                                    v. {essay.verses.slice(0, 5).join(', ')}
+                                    {essay.verses.length > 5 ? ` +${essay.verses.length - 5}` : ''}
+                                  </p>
+                                )}
+                              </li>
+                            ))}
+                          </ul>
+                        ) : (
+                          <p className="text-xs leading-relaxed text-[var(--color-ink-muted)]">
+                            No direct essay citations indexed for {activeBook.shortName} {selectedChapter}.
+                            Click any Greek word to find essays discussing that Strong&apos;s root.
+                          </p>
+                        )}
+                      </div>
+                    )}
+
+                    <div className="space-y-2">
+                      <p className="font-mono text-[11px] font-medium text-[var(--color-ink-muted)]">
+                        GHT Notation Key
+                      </p>
+                      <dl className="space-y-2 text-xs leading-relaxed text-[var(--color-ink-muted)]">
+                        <div>
+                          <dt className="font-medium text-[var(--color-ink)]">
+                            <span className="underline decoration-dotted underline-offset-4 decoration-[var(--color-accent-text)]">
+                              Underlined phrase
+                            </span>
+                          </dt>
+                          <dd className="mt-0.5">
+                            Click for alternate Greek meanings and grammar notes.
+                          </dd>
+                        </div>
+                        <div>
+                          <dt className="font-serif italic text-[var(--color-ink)]">Italicized word</dt>
+                          <dd className="mt-0.5">
+                            Implied in English for clarity; not explicitly written in Greek.
+                          </dd>
+                        </div>
+                        <div>
+                          <dt className="font-mono text-[11px] text-[var(--color-ink)]">[Bracketed] / Raw GHT</dt>
+                          <dd className="mt-0.5">
+                            Switch above to Grammar Highlights or Raw GHT for full source syntax.
+                          </dd>
+                        </div>
+                      </dl>
+                    </div>
+                  </div>
+                )}
+
+                {selectedVersesList.length > 0 && (
+                  <div className="space-y-2.5 border-t border-[var(--color-hairline)] pt-3.5" aria-live="polite">
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="min-w-0">
+                        <p className="font-mono text-[11px] font-medium text-[var(--color-accent-text)] tabular-nums">
+                          Passage Selection · {selectedVersesList.length}{' '}
+                          {selectedVersesList.length === 1 ? 'verse' : 'verses'}
+                        </p>
+                        <p className="mt-0.5 font-serif text-sm font-semibold text-[var(--color-ink)]">
+                          {selectedPassageLabel}
+                        </p>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setSelectedVerseIds(new Set());
+                          setLastSelectedVerseId(null);
+                        }}
+                        aria-label="Clear selected verses"
+                        className="rounded-md p-1 text-[var(--color-ink-muted)] hover:bg-[var(--color-stone-wash)] hover:text-[var(--color-ink)] shrink-0"
+                      >
+                        <X className="h-4 w-4" aria-hidden="true" />
+                      </button>
+                    </div>
+                    <div className="grid grid-cols-2 gap-1.5">
+                      <button
+                        type="button"
+                        onClick={() => void handleCopySelectedPassage('ght')}
+                        className="inline-flex min-h-[34px] items-center justify-center gap-1 rounded-md border border-[var(--color-hairline)] bg-[var(--color-surface)] px-2 py-1 text-xs font-medium text-[var(--color-ink)] hover:border-[var(--color-accent-text)] whitespace-nowrap"
+                      >
+                        {copiedSelectionKind === 'ght' ? (
+                          <>
+                            <Check className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" aria-hidden="true" />
+                            <span>Copied GHT</span>
+                          </>
+                        ) : (
+                          <>
+                            <Copy className="h-3.5 w-3.5 text-[var(--color-ink-muted)]" aria-hidden="true" />
+                            <span>Copy GHT</span>
+                          </>
+                        )}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => void handleCopySelectedPassage('parallel')}
+                        className="inline-flex min-h-[34px] items-center justify-center gap-1 rounded-md border border-[var(--color-hairline)] bg-[var(--color-surface)] px-2 py-1 text-xs font-medium text-[var(--color-ink)] hover:border-[var(--color-accent-text)] whitespace-nowrap"
+                      >
+                        {copiedSelectionKind === 'parallel' ? (
+                          <>
+                            <Check className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" aria-hidden="true" />
+                            <span>Copied</span>
+                          </>
+                        ) : (
+                          <>
+                            <Copy className="h-3.5 w-3.5 text-[var(--color-ink-muted)]" aria-hidden="true" />
+                            <span>Parallel</span>
+                          </>
+                        )}
+                      </button>
+                      <button
+                        type="button"
+                        disabled={exportingPdf !== null}
+                        onClick={() => void handleExportSelectedPdf()}
+                        className="inline-flex min-h-[34px] items-center justify-center gap-1 rounded-md border border-[var(--color-hairline)] bg-[var(--color-surface)] px-2 py-1 text-xs font-medium text-[var(--color-ink)] hover:border-[var(--color-accent-text)] disabled:opacity-50 whitespace-nowrap"
+                      >
+                        {exportingPdf === 'selection' ? (
+                          <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+                        ) : (
+                          <Download className="h-3.5 w-3.5 text-[var(--color-ink-muted)]" aria-hidden="true" />
+                        )}
+                        <span>Passage PDF</span>
+                      </button>
+                      <button
+                        type="button"
+                        disabled={allSelectedSaved}
+                        onClick={handleSaveSelectedVerses}
+                        className={`inline-flex min-h-[34px] items-center justify-center gap-1 rounded-md px-2 py-1 text-xs font-medium whitespace-nowrap transition-colors ${
+                          allSelectedSaved
+                            ? 'border border-emerald-500/40 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300'
+                            : 'bg-[var(--color-accent-bg)] text-white hover:bg-[var(--color-accent-bg-hover)]'
+                        }`}
+                      >
+                        {allSelectedSaved ? (
+                          <>
+                            <Check className="h-3.5 w-3.5" aria-hidden="true" />
+                            <span>All Saved</span>
+                          </>
+                        ) : (
+                          <>
+                            <Bookmark className="h-3.5 w-3.5" aria-hidden="true" />
+                            <span>Save All</span>
+                          </>
+                        )}
+                      </button>
+                    </div>
+                  </div>
+                )}
+              </div>
+            </aside>
+          </div>
         </div>
       </div>
 
-      {/* Fixed Bottom Docked Word & Grammar Insight Drawer (always visible at any scroll depth) */}
+      {/* Fixed Bottom Docked Word & Grammar Insight Drawer (viewports < 1440px; >= 1440px uses the persistent right study rail) */}
       {(activeGrammarTip || selectedToken) && (
         <div
           role="region"
           aria-live="polite"
           aria-label={activeGrammarTip ? 'Greek word and grammar insight' : 'Selected Greek word and English translation match'}
-          className="no-print fixed right-4 bottom-4 left-4 z-40 mx-auto max-w-4xl rounded-xl border border-[var(--color-accent-text)]/45 bg-[var(--color-surface)]/95 px-5 py-4 shadow-2xl backdrop-blur-md"
+          className="no-print fixed right-4 bottom-4 left-4 z-40 mx-auto max-w-4xl rounded-xl border border-[var(--color-accent-text)]/45 bg-[var(--color-surface)]/95 px-5 py-4 shadow-2xl backdrop-blur-md min-[1440px]:hidden"
         >
           {activeGrammarTip && (
             <div className="flex items-start justify-between gap-4">
@@ -3391,13 +3858,13 @@ export function GhtStudyPreview({
         </div>
       )}
 
-      {/* Docked Multi-Verse Passage Selection Bar (yields cleanly when word/grammar inspector is active) */}
+      {/* Docked Multi-Verse Passage Selection Bar (viewports < 1440px; >= 1440px uses the right study rail) */}
       {selectedVersesList.length > 0 && !activeGrammarTip && !selectedToken && (
         <div
           role="region"
           aria-live="polite"
           aria-label="Selected passage actions"
-          className="no-print fixed right-4 bottom-4 left-4 z-40 mx-auto max-w-4xl rounded-xl border border-[var(--color-accent-text)]/45 bg-[var(--color-surface)]/95 px-4 py-3 shadow-2xl backdrop-blur-md sm:px-5"
+          className="no-print fixed right-4 bottom-4 left-4 z-40 mx-auto max-w-4xl rounded-xl border border-[var(--color-accent-text)]/45 bg-[var(--color-surface)]/95 px-4 py-3 shadow-2xl backdrop-blur-md sm:px-5 min-[1440px]:hidden"
         >
           <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
             <div className="min-w-0">

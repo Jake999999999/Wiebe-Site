@@ -769,7 +769,7 @@ export function ArticleReaderModal({
     >
       <div
         ref={dialogRef}
-        className="relative flex h-full w-full max-w-5xl flex-col overflow-hidden bg-[var(--color-paper)] sm:max-h-[92vh] sm:rounded-xl sm:border sm:border-[var(--color-hairline)] sm:shadow-2xl print:block print:h-auto print:max-h-none print:max-w-none print:overflow-visible print:rounded-none print:border-0 print:bg-white print:shadow-none"
+        className="relative flex h-full w-full max-w-[85rem] flex-col overflow-hidden bg-[var(--color-paper)] sm:max-h-[92vh] sm:rounded-xl sm:border sm:border-[var(--color-hairline)] sm:shadow-2xl print:block print:h-auto print:max-h-none print:max-w-none print:overflow-visible print:rounded-none print:border-0 print:bg-white print:shadow-none"
       >
         {/* Top Modal Header + Reading Progress Bar */}
         <div className="no-print relative border-b border-[var(--color-hairline)] bg-[var(--color-paper)]">
@@ -1430,7 +1430,7 @@ export function ArticleReaderModal({
           onScroll={handleScroll}
           className="flex-1 overflow-y-auto px-5 py-8 sm:px-10 sm:py-10 print:overflow-visible print:px-0 print:py-0"
         >
-          <div className="mx-auto max-w-4xl">
+          <div className="mx-auto max-w-[76rem]">
             <header className="border-b border-[var(--color-hairline)] pb-6">
               <div className="flex flex-wrap items-center gap-2 text-xs text-[var(--color-ink-muted)]">
                 <span className="font-mono tabular-nums">{article.accession}</span>
@@ -1510,7 +1510,7 @@ export function ArticleReaderModal({
             )}
 
             {/* Asymmetric 70/30 reading grid with In-Essay TOC + Archival Metadata + Personal Study Note */}
-            <div className="mt-8 grid grid-cols-1 gap-10 lg:grid-cols-12 print:block">
+            <div className="mt-8 grid grid-cols-1 gap-10 lg:grid-cols-12 xl:gap-12 print:block">
               <article className="lg:col-span-8">
                 {loading && (
                   <div className="flex items-center gap-3 py-12 text-sm text-[var(--color-ink-muted)]">
@@ -1556,7 +1556,7 @@ export function ArticleReaderModal({
                 )}
               </article>
 
-              <aside className="space-y-6 lg:col-span-4 lg:border-l lg:border-[var(--color-hairline)] lg:pl-6 print:mt-8 print:border-t print:border-l-0 print:pt-6 print:pl-0">
+              <aside className="space-y-6 lg:col-span-4 lg:border-l lg:border-[var(--color-hairline)] lg:pl-7 xl:pl-8 print:mt-8 print:border-t print:border-l-0 print:pt-6 print:pl-0">
                 {/* Personal Study Note for Bookmarked Essay */}
                 <div className="no-print rounded-lg border border-[var(--color-hairline)] bg-[var(--color-surface)] p-3.5">
                   <div className="flex items-center justify-between gap-2">

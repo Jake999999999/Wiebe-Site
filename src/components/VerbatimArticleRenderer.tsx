@@ -605,7 +605,7 @@ function renderBlock(
             {anchorSpans}
             <div
               id={block.id}
-              className={`my-4 max-w-[68ch] rounded-r-lg border-l-2 border-[var(--color-accent-text)]/50 bg-[var(--color-stone-wash)]/55 px-4 py-3 text-xs leading-relaxed text-[var(--color-ink-muted)] sm:text-[13px] ${targetHighlightClass}`}
+              className={`my-4 max-w-[68ch] print:max-w-none rounded-r-lg border-l-2 border-[var(--color-accent-text)]/50 bg-[var(--color-stone-wash)]/55 px-4 py-3 text-xs leading-relaxed text-[var(--color-ink-muted)] sm:text-[13px] ${targetHighlightClass}`}
             >
               {renderInlineNodes(block.children, ctx, `p-${key}`)}
             </div>
@@ -633,7 +633,7 @@ function renderBlock(
           {anchorSpans}
           <p
             id={block.id}
-            className={`max-w-[68ch] text-[var(--color-ink)] break-words ${ctx.proseClass} ${targetHighlightClass}`}
+            className={`max-w-[68ch] print:max-w-none text-[var(--color-ink)] break-words ${ctx.proseClass} ${targetHighlightClass}`}
           >
             {renderInlineNodes(block.children, ctx, `p-${key}`)}
           </p>
@@ -646,7 +646,7 @@ function renderBlock(
         <Fragment key={key}>
           {anchorSpans}
           <blockquote
-            className={`my-5 max-w-[66ch] space-y-3 rounded-r-lg border-l-2 border-[var(--color-accent-text)]/50 bg-[var(--color-stone-wash)]/45 py-3.5 pr-5 pl-5 font-serif text-[var(--color-ink)]/90 ${targetHighlightClass}`}
+            className={`my-5 max-w-[66ch] print:max-w-none space-y-3 rounded-r-lg border-l-2 border-[var(--color-accent-text)]/50 bg-[var(--color-stone-wash)]/45 py-3.5 pr-5 pl-5 font-serif text-[var(--color-ink)]/90 ${targetHighlightClass}`}
           >
             {block.children.map((child, idx) => renderBlock(child, `${key}-bq-${idx}`, ctx))}
           </blockquote>
@@ -659,7 +659,7 @@ function renderBlock(
         <Fragment key={key}>
           {anchorSpans}
           <Tag
-            className={`max-w-[68ch] space-y-2.5 pl-6 text-[var(--color-ink)] marker:text-[var(--color-ink-muted)] ${
+            className={`max-w-[68ch] print:max-w-none space-y-2.5 pl-6 text-[var(--color-ink)] marker:text-[var(--color-ink-muted)] ${
               block.ordered ? 'list-decimal' : 'list-disc'
             } ${ctx.proseClass} ${targetHighlightClass}`}
           >

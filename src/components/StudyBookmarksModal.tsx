@@ -316,6 +316,7 @@ export function StudyBookmarksModal({
 
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape' && isTopmostRef.current) {
+        if (document.querySelector('[data-top-overlay="true"]')) return;
         e.preventDefault();
         onCloseRef.current();
       }
@@ -549,7 +550,7 @@ export function StudyBookmarksModal({
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      <div className="flex h-full w-full max-w-4xl flex-col overflow-hidden bg-[var(--color-paper)] sm:max-h-[88vh] sm:rounded-xl sm:border sm:border-[var(--color-hairline)] sm:shadow-2xl">
+      <div className="flex h-full w-full max-w-7xl flex-col overflow-hidden bg-[var(--color-paper)] sm:max-h-[88vh] sm:rounded-xl sm:border sm:border-[var(--color-hairline)] sm:shadow-2xl">
         {/* Header */}
         <div className="flex items-center justify-between gap-4 border-b border-[var(--color-hairline)] px-5 py-4 sm:px-7">
           <div>

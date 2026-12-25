@@ -440,6 +440,9 @@ export default function App() {
       }
 
       if (e.key === '?') {
+        if (document.querySelector('[role="alertdialog"][aria-modal="true"], [data-top-overlay="true"]')) {
+          return;
+        }
         if (shortcutsModalOpen) {
           e.preventDefault();
           setShortcutsModalOpen(false);
@@ -468,7 +471,9 @@ export default function App() {
         concordanceRequest ||
         shortcutsModalOpen ||
         scriptureIndexOpen ||
-        document.querySelector('[role="dialog"][aria-modal="true"]')
+        document.querySelector(
+          '[role="dialog"][aria-modal="true"], [role="alertdialog"][aria-modal="true"], [data-top-overlay="true"]',
+        )
       ) {
         return;
       }
@@ -1028,10 +1033,10 @@ export default function App() {
             aria-labelledby="hero-heading"
             className="border-b border-[var(--color-hairline)] pt-12 pb-12 sm:pt-16 sm:pb-16"
           >
-            <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
-              <div className="grid grid-cols-1 items-stretch gap-10 lg:grid-cols-12 lg:gap-12">
+            <div className="mx-auto max-w-[92.5rem] px-4 sm:px-6 lg:px-8 xl:px-10">
+              <div className="grid grid-cols-1 items-stretch gap-10 lg:grid-cols-12 lg:gap-12 xl:gap-14">
                 {/* Left Column: Masthead Prose & Dominant Focal Action */}
-                <div className="flex flex-col justify-between lg:col-span-6">
+                <div className="flex flex-col justify-between lg:col-span-6 xl:col-span-6">
                   <div>
                     <p className="font-mono text-xs tracking-wide text-[var(--color-ink-muted)]">
                       Garth D. &amp; BonnieJean P. Wiebe · Maynard, Massachusetts
@@ -1039,12 +1044,12 @@ export default function App() {
 
                     <h1
                       id="hero-heading"
-                      className="mt-4 font-serif text-4xl font-medium leading-[1.12] tracking-tight text-[var(--color-ink)] sm:text-5xl lg:text-[3.25rem]"
+                      className="mt-4 max-w-2xl font-serif text-4xl font-medium leading-[1.12] tracking-tight text-[var(--color-ink)] text-balance sm:text-5xl lg:text-[3.25rem] xl:text-[3.5rem]"
                     >
                       Writings, Hyper-literal Translations &amp; Curated Interests
                     </h1>
 
-                    <p className="mt-5 max-w-xl text-base leading-relaxed text-[var(--color-ink-muted)] sm:text-lg">
+                    <p className="mt-5 max-w-2xl text-base leading-relaxed text-[var(--color-ink-muted)] sm:text-lg">
                       The complete, verbatim modernization of{' '}
                       <span className="font-mono text-sm text-[var(--color-ink)]">
                         wiebefamily.org/interest.htm
@@ -1157,9 +1162,9 @@ export default function App() {
             aria-labelledby="writings-heading"
             className="cv-auto scroll-mt-20 border-b border-[var(--color-hairline)] py-16 sm:py-20"
           >
-            <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
+            <div className="mx-auto max-w-[92.5rem] px-4 sm:px-6 lg:px-8 xl:px-10">
               <div className="flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
-                <div className="max-w-2xl">
+                <div className="max-w-3xl">
                   <p className="font-mono text-xs tracking-wide text-[var(--color-ink-muted)]">
                     02. Complete Unabridged Public-Domain Writings ({FULL_WRITINGS_CATALOG.length} Works)
                   </p>
@@ -1264,7 +1269,7 @@ export default function App() {
                     })}
                   </div>
 
-                  <div className="relative w-full xl:w-88 xl:shrink-0">
+                  <div className="relative w-full xl:w-96 xl:shrink-0 2xl:w-[28rem]">
                     <label htmlFor="archive-search" className="sr-only">
                       Full-text search across all {FULL_WRITINGS_CATALOG.length} essays
                     </label>
@@ -1481,7 +1486,7 @@ export default function App() {
                               <div className="mt-0.5 truncate text-[11px] opacity-80">{entry.legacyFile}</div>
                             </div>
 
-                            <div className="min-w-0 md:col-span-6 lg:col-span-7">
+                            <div className="min-w-0 md:col-span-6 lg:col-span-7 xl:col-span-7">
                               <button
                                 type="button"
                                 onClick={() => openArticle(entry, false, activeQuery)}
@@ -1489,7 +1494,7 @@ export default function App() {
                               >
                                 {entry.title}
                               </button>
-                              <p className="mt-1 text-sm leading-relaxed text-[var(--color-ink-muted)]">
+                              <p className="mt-1 max-w-3xl text-sm leading-relaxed text-[var(--color-ink-muted)]">
                                 {matchInfo ? (
                                   <>
                                     <span className="font-mono text-xs font-medium text-[var(--color-accent-text)] tabular-nums">
@@ -1510,7 +1515,7 @@ export default function App() {
                               </p>
                             </div>
 
-                            <div className="flex flex-wrap items-center gap-2.5 md:col-span-4 md:justify-end lg:col-span-3">
+                            <div className="flex flex-wrap items-center gap-2.5 md:col-span-4 md:justify-end lg:col-span-3 xl:col-span-3">
                               <button
                                 type="button"
                                 onClick={() => toggleBookmark(entry.id)}
@@ -1612,9 +1617,9 @@ export default function App() {
             aria-labelledby="videos-heading"
             className="cv-auto scroll-mt-20 border-b border-[var(--color-hairline)] bg-[var(--color-stone-wash)]/55 py-16 sm:py-20"
           >
-            <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
+            <div className="mx-auto max-w-[92.5rem] px-4 sm:px-6 lg:px-8 xl:px-10">
               <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-                <div className="max-w-2xl">
+                <div className="max-w-3xl">
                   <p className="font-mono text-xs tracking-wide text-[var(--color-ink-muted)]">
                     03. Short Video Teachings ({ALL_VIDEO_TEACHINGS.length} Individual Videos)
                   </p>
@@ -1725,7 +1730,7 @@ export default function App() {
                     </p>
                   </div>
 
-                  <div className="relative w-full sm:w-64">
+                  <div className="relative w-full sm:w-72 xl:w-80">
                     <label htmlFor="video-search" className="sr-only">
                       Filter teaching videos
                     </label>
@@ -1768,7 +1773,7 @@ export default function App() {
                     </button>
                   </div>
                 ) : (
-                  <ul className="mt-5 grid grid-cols-1 border-t border-[var(--color-hairline)] md:grid-cols-2 md:gap-x-8">
+                  <ul className="mt-5 grid grid-cols-1 border-t border-[var(--color-hairline)] md:grid-cols-2 md:gap-x-8 2xl:grid-cols-3 2xl:gap-x-8">
                     {displayedVideos.map((video) => {
                       const safeVideoUrl = isSafeExternalUrl(video.url)
                         ? video.url
@@ -1842,8 +1847,8 @@ export default function App() {
             aria-labelledby="resources-heading"
             className="cv-auto scroll-mt-20 border-b border-[var(--color-hairline)] py-16 sm:py-20"
           >
-            <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
-              <div className="max-w-2xl">
+            <div className="mx-auto max-w-[92.5rem] px-4 sm:px-6 lg:px-8 xl:px-10">
+              <div className="max-w-3xl">
                 <p className="font-mono text-xs tracking-wide text-[var(--color-ink-muted)]">
                   04. Internet Pointers of Interest ({totalDirectoryLinks} Verified Links)
                 </p>
@@ -1860,7 +1865,7 @@ export default function App() {
                 </p>
               </div>
 
-              <div className="mt-10 grid grid-cols-1 gap-10 md:grid-cols-2">
+              <div className="mt-10 grid grid-cols-1 gap-10 md:grid-cols-2 2xl:grid-cols-4 2xl:gap-8">
                 {CURATED_LINKS.map((group) => (
                   <div
                     key={group.id}
@@ -1912,21 +1917,21 @@ export default function App() {
             aria-labelledby="about-heading"
             className="cv-auto scroll-mt-20 border-b border-[var(--color-hairline)] bg-[var(--color-stone-wash)]/55 py-16 sm:py-20"
           >
-            <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
-              <div className="grid grid-cols-1 gap-10 lg:grid-cols-12">
+            <div className="mx-auto max-w-[92.5rem] px-4 sm:px-6 lg:px-8 xl:px-10">
+              <div className="grid grid-cols-1 gap-10 lg:grid-cols-12 xl:gap-14">
                 <div className="lg:col-span-5">
                   <p className="font-mono text-xs tracking-wide text-[var(--color-ink-muted)]">
                     Wiebe Family Heritage
                   </p>
                   <h2
                     id="about-heading"
-                    className="mt-2 font-serif text-3xl font-medium tracking-tight text-[var(--color-ink)]"
+                    className="mt-2 max-w-md font-serif text-3xl font-medium tracking-tight text-[var(--color-ink)]"
                   >
                     Online Since 1996, Built for 2026 Web Standards
                   </h2>
                 </div>
 
-                <div className="space-y-4 text-base leading-relaxed text-[var(--color-ink-muted)] lg:col-span-7">
+                <div className="max-w-3xl space-y-4 text-base leading-relaxed text-[var(--color-ink-muted)] lg:col-span-7">
                   <p>
                     Originally launched in 1996 on Ultranet before moving to{' '}
                     <span className="font-mono text-sm text-[var(--color-ink)]">wiebefamily.org</span>,
@@ -1960,7 +1965,7 @@ export default function App() {
 
         {/* Quiet Archival Footer */}
         <footer className="border-t border-[var(--color-hairline)] bg-[var(--color-paper)] py-10">
-          <div className="mx-auto flex max-w-6xl flex-col gap-6 px-4 sm:flex-row sm:items-center sm:justify-between sm:px-6 lg:px-8">
+          <div className="mx-auto flex max-w-[92.5rem] flex-col gap-6 px-4 sm:flex-row sm:items-center sm:justify-between sm:px-6 lg:px-8 xl:px-10">
             <div>
               <p className="font-serif text-base font-medium text-[var(--color-ink)]">
                 Wiebe Family Archive

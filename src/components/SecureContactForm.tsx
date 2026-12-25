@@ -421,8 +421,8 @@ export function SecureContactForm({ preselectedTopic }: SecureContactFormProps) 
       aria-labelledby="contact-heading"
       className="scroll-mt-20 py-16 sm:py-24"
     >
-      <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
-        <div className="grid grid-cols-1 gap-12 lg:grid-cols-12">
+      <div className="mx-auto max-w-[92.5rem] px-4 sm:px-6 lg:px-8 xl:px-10">
+        <div className="grid grid-cols-1 gap-12 lg:grid-cols-12 xl:gap-14">
           {/* Left Column: Context & Security Safeguards Summary */}
           <div className="lg:col-span-5">
             <p className="font-mono text-xs tracking-wide text-[var(--color-ink-muted)]">
