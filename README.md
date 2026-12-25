@@ -15,7 +15,7 @@ Designed to run seamlessly in **two deployment modes** with zero feature loss:
 - **Interactive Grammar & Strong's Lexicon**: Click any Greek word to inspect its **Strong's Greek number** (full 5,523-entry public-domain dictionary), **Robinson morphological parsing**, transliteration, and literal gloss.
 - **Full 27-Book Strong's Concordance**: View every New Testament occurrence of any Greek Strong's number with per-book distribution, Greek inflected forms, and cross-referenced essays.
 - **Bidirectional Cross-References**: Verses in the GHT reader automatically link to Garth's topical essays that cite them; Scripture citations inside essays open interactive verse previews.
-- **Display & Reading Modes**: Toggle GHT notation (`Readable` vs `Exact ASCII`), parallel columns, dark/light theme, keyboard shortcuts (`?`, `Cmd/Ctrl+K`), and browser **Read Aloud** speech synthesis with adjustable playback speed.
+- **Display & Reading Modes**: Toggle GHT notation (`Readable` vs `Exact ASCII`), parallel columns, **Light / Warm Sepia / Dark** reading themes (available in the top navigation bar and inside the essay reader), keyboard shortcuts (`?`, `Cmd/Ctrl+K`), and browser **Read Aloud** speech synthesis with adjustable playback speed.
 
 ### 2. Complete Verbatim Writings Archive (101 Essays · 452,000+ Words)
 - **Full-Text Search**: Instant diacritic-insensitive search across every essay, Strong's code, and Greek term, with ranked snippets and in-essay match highlighting.
@@ -43,10 +43,15 @@ This repository includes a ready-to-run workflow at `.github/workflows/deploy-pa
 That's it! GitHub Actions will automatically build and publish the site on every push to `main`/`master` (or whenever you trigger it manually from the **Actions** tab).
 
 ### Using a Custom Domain (e.g., `www.wiebefamily.org`)
-1. In GitHub **Settings → Pages → Custom domain**, enter `www.wiebefamily.org` and save.
-2. Point your DNS provider (`CNAME` record for `www` → `<username>.github.io`, and GitHub Pages `A` records for the apex domain `wiebefamily.org`).
-3. Enable **Enforce HTTPS** once DNS verification completes.
-4. Re-run the **Deploy Wiebe Family Archive to GitHub Pages** workflow once so `sitemap.xml`, `robots.txt`, OpenGraph tags, and PWA paths rebuild at root `/` for your custom domain.
+1. **Configure DNS** at your domain registrar:
+   - **`CNAME` record** for `www` → `<username>.github.io`
+   - **Apex `A` records** for `@` (`wiebefamily.org`) → GitHub Pages IPs: `185.199.108.153`, `185.199.109.153`, `185.199.110.153`, `185.199.111.153`
+2. **Set `CUSTOM_DOMAIN` in GitHub Actions** (optional, recommended):
+   - Go to **Settings → Secrets and variables → Actions → Variables** and add a **Repository variable**:
+     - Name: `CUSTOM_DOMAIN`
+     - Value: `www.wiebefamily.org`
+   - On the next build, the workflow automatically emits `dist/CNAME` and rebuilds all asset paths, `sitemap.xml`, `robots.txt`, OpenGraph tags, and PWA paths at root `/` for `https://www.wiebefamily.org/`. (Alternatively, you can commit a root `CNAME` file containing `www.wiebefamily.org`.)
+3. In GitHub **Settings → Pages → Custom domain**, enter `www.wiebefamily.org`, save, and enable **Enforce HTTPS** once DNS verification completes.
 
 ---
 
@@ -107,6 +112,9 @@ npm run build:pages
 
 # Test a GitHub Pages subpath build locally
 VITE_BASE_PATH=/wiebe-archive/ SITE_ORIGIN=https://example.github.io npm run build:pages
+
+# Test a custom-domain GitHub Pages build locally (emits dist/CNAME at root /)
+CUSTOM_DOMAIN=www.wiebefamily.org npm run build:pages
 npm run preview
 ```
 

@@ -15,7 +15,7 @@ import { Fragment, Suspense, lazy, useDeferredValue, useEffect, useMemo, useStat
 import { EditorialImage } from './components/EditorialImage';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { type GhtJumpRequest, GhtStudyPreview } from './components/GhtStudyPreview';
-import { Navbar } from './components/Navbar';
+import { type ArchiveTheme, Navbar } from './components/Navbar';
 import { OfflineIndicator } from './components/OfflineIndicator';
 import { SecureContactForm } from './components/SecureContactForm';
 import {
@@ -191,11 +191,11 @@ function renderHighlightedSnippet(snippet: string, query: string): React.ReactNo
   return nodes;
 }
 
-function getInitialTheme(): 'light' | 'dark' {
+function getInitialTheme(): ArchiveTheme {
   if (typeof window === 'undefined') return 'light';
   try {
     const stored = window.localStorage.getItem(THEME_STORAGE_KEY);
-    if (stored === 'dark' || stored === 'light') {
+    if (stored === 'dark' || stored === 'light' || stored === 'sepia') {
       return stored;
     }
   } catch {
@@ -285,7 +285,7 @@ function getInitialEssayNotes(): SavedEssayNotesMap {
 }
 
 export default function App() {
-  const [theme, setTheme] = useState<'light' | 'dark'>(getInitialTheme);
+  const [theme, setTheme] = useState<ArchiveTheme>(getInitialTheme);
   const [selectedCategory, setSelectedCategory] = useState<CatalogFilter>('All');
   const [selectedEra, setSelectedEra] = useState<EraFilter>('All Eras');
   const [searchQuery, setSearchQuery] = useState('');
@@ -319,10 +319,24 @@ export default function App() {
     greekWord?: string;
   } | null>(null);
 
-  // Sync dark mode class and persist user preference
+  // Sync light/sepia/dark classes, mobile browser theme-color, and persist user preference
   useEffect(() => {
     const root = document.documentElement;
     root.classList.toggle('dark', theme === 'dark');
+    root.classList.toggle('sepia', theme === 'sepia');
+    const themeColor = theme === 'dark' ? '#111215' : theme === 'sepia' ? '#f4ede0' : '#fafaf8';
+    const existingThemeMetas = Array.from(document.querySelectorAll('meta[name="theme-color"]'));
+    for (let i = 1; i < existingThemeMetas.length; i++) {
+      existingThemeMetas[i].remove();
+    }
+    let themeMeta = existingThemeMetas[0] as HTMLMetaElement | undefined;
+    if (!themeMeta) {
+      themeMeta = document.createElement('meta');
+      themeMeta.name = 'theme-color';
+      document.head.appendChild(themeMeta);
+    }
+    themeMeta.removeAttribute('media');
+    themeMeta.setAttribute('content', themeColor);
     try {
       window.localStorage.setItem(THEME_STORAGE_KEY, theme);
     } catch {
@@ -405,6 +419,7 @@ export default function App() {
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+        if (document.querySelector('[data-top-overlay="true"]')) return;
         e.preventDefault();
         setBookmarksModalOpen(false);
         setShortcutsModalOpen(false);
@@ -435,6 +450,7 @@ export default function App() {
           bookmarksModalOpen ||
           quickJumpOpen ||
           concordanceRequest ||
+          scriptureIndexOpen ||
           document.querySelector('[role="dialog"][aria-modal="true"]')
         ) {
           return;
@@ -614,6 +630,11 @@ export default function App() {
   }, [activeArticle]);
 
   const openArticle = (entry: CatalogArticle, replace = false, searchHint?: string) => {
+    setQuickJumpOpen(false);
+    setBookmarksModalOpen(false);
+    setScriptureIndexOpen(false);
+    setShortcutsModalOpen(false);
+    setConcordanceRequest(null);
     setActiveArticle(entry);
     setReaderSearchHint(typeof searchHint === 'string' ? searchHint : '');
     try {
@@ -644,7 +665,7 @@ export default function App() {
   };
 
   const toggleTheme = () => {
-    setTheme((prev) => (prev === 'dark' ? 'light' : 'dark'));
+    setTheme((prev) => (prev === 'light' ? 'sepia' : prev === 'sepia' ? 'dark' : 'light'));
   };
 
   const toggleBookmark = (articleId: string) => {
@@ -821,6 +842,11 @@ export default function App() {
   };
 
   const handleJumpToGht = (link: GhtStudyLink) => {
+    setConcordanceRequest(null);
+    setQuickJumpOpen(false);
+    setBookmarksModalOpen(false);
+    setScriptureIndexOpen(false);
+    setShortcutsModalOpen(false);
     closeArticle();
     setGhtJumpRequest({
       bookId: link.bookId,
@@ -835,6 +861,12 @@ export default function App() {
 
   const handleJumpToSavedVerse = (verse: SavedVerseBookmark) => {
     const parsedRef = parseReferenceQuery(verse.reference);
+    setConcordanceRequest(null);
+    setQuickJumpOpen(false);
+    setBookmarksModalOpen(false);
+    setScriptureIndexOpen(false);
+    setShortcutsModalOpen(false);
+    if (activeArticle) closeArticle();
     setGhtJumpRequest({
       bookId: verse.bookId,
       chapter: parsedRef?.chapter,
@@ -1160,7 +1192,7 @@ export default function App() {
                 {featuredWritings.map((entry) => (
                   <article
                     key={entry.id}
-                    className="flex flex-col justify-between rounded-xl border border-[var(--color-hairline)] bg-[var(--color-surface)] p-6 transition-colors duration-150 hover:border-stone-400 dark:hover:border-zinc-600"
+                    className="flex flex-col justify-between rounded-xl border border-[var(--color-hairline)] bg-[var(--color-surface)] p-6 transition-colors duration-150 hover:border-[var(--color-ink-muted)]/55"
                   >
                     <div>
                       <div className="flex flex-wrap items-center gap-2 text-xs text-[var(--color-ink-muted)]">
@@ -1205,7 +1237,7 @@ export default function App() {
 
               {/* Filter & Full-Text Search Toolbar */}
               <div className="no-print mt-14 space-y-4 border-t border-[var(--color-hairline)] pt-10">
-                <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
+                <div className="flex flex-col gap-4 xl:flex-row xl:items-center xl:justify-between">
                   <div
                     role="group"
                     aria-label="Filter writings by category"
@@ -1232,7 +1264,7 @@ export default function App() {
                     })}
                   </div>
 
-                  <div className="relative w-full lg:w-88">
+                  <div className="relative w-full xl:w-88 xl:shrink-0">
                     <label htmlFor="archive-search" className="sr-only">
                       Full-text search across all {FULL_WRITINGS_CATALOG.length} essays
                     </label>
@@ -1252,8 +1284,8 @@ export default function App() {
                       type="search"
                       value={searchQuery}
                       onChange={(e) => setSearchQuery(e.target.value)}
-                      placeholder={`Full-text search across ${Math.round(totalArchiveWords / 1000)}k+ words, Greek, or Strong's...`}
-                      className="block min-h-[42px] w-full rounded-md border border-[var(--color-hairline)] bg-[var(--color-surface)] py-2 pr-9 pl-9 text-sm text-[var(--color-ink)] placeholder:text-stone-400 dark:placeholder:text-zinc-500 focus:border-[var(--color-accent-text)] focus:outline-none focus:ring-2 focus:ring-[var(--color-accent-text)]/25"
+                      placeholder={`Search ${Math.round(totalArchiveWords / 1000)}k+ words, Greek, or Strong's...`}
+                      className="block min-h-[42px] w-full rounded-md border border-[var(--color-hairline)] bg-[var(--color-surface)] py-2 pr-9 pl-9 text-sm text-[var(--color-ink)] placeholder:text-[var(--color-ink-muted)]/75 focus:border-[var(--color-accent-text)] focus:outline-none focus:ring-2 focus:ring-[var(--color-accent-text)]/25"
                     />
                     {searchQuery && (
                       <button
@@ -1449,7 +1481,7 @@ export default function App() {
                               <div className="mt-0.5 truncate text-[11px] opacity-80">{entry.legacyFile}</div>
                             </div>
 
-                            <div className="md:col-span-7">
+                            <div className="min-w-0 md:col-span-6 lg:col-span-7">
                               <button
                                 type="button"
                                 onClick={() => openArticle(entry, false, activeQuery)}
@@ -1478,7 +1510,7 @@ export default function App() {
                               </p>
                             </div>
 
-                            <div className="flex items-center gap-3 md:col-span-3 md:justify-end">
+                            <div className="flex flex-wrap items-center gap-2.5 md:col-span-4 md:justify-end lg:col-span-3">
                               <button
                                 type="button"
                                 onClick={() => toggleBookmark(entry.id)}
@@ -1707,7 +1739,7 @@ export default function App() {
                       value={videoSearch}
                       onChange={(e) => setVideoSearch(e.target.value)}
                       placeholder={`Filter ${ALL_VIDEO_TEACHINGS.length} videos...`}
-                      className="block min-h-[38px] w-full rounded-md border border-[var(--color-hairline)] bg-[var(--color-paper)] py-1.5 pr-8 pl-9 text-xs text-[var(--color-ink)] placeholder:text-stone-400 dark:placeholder:text-zinc-500 focus:border-[var(--color-accent-text)] focus:outline-none focus:ring-2 focus:ring-[var(--color-accent-text)]/25"
+                      className="block min-h-[38px] w-full rounded-md border border-[var(--color-hairline)] bg-[var(--color-paper)] py-1.5 pr-8 pl-9 text-xs text-[var(--color-ink)] placeholder:text-[var(--color-ink-muted)]/75 focus:border-[var(--color-accent-text)] focus:outline-none focus:ring-2 focus:ring-[var(--color-accent-text)]/25"
                     />
                     {videoSearch && (
                       <button
@@ -1736,7 +1768,7 @@ export default function App() {
                     </button>
                   </div>
                 ) : (
-                  <ul className="mt-5 grid grid-cols-1 divide-y divide-[var(--color-hairline)] border-t border-[var(--color-hairline)] md:grid-cols-2 md:gap-x-8">
+                  <ul className="mt-5 grid grid-cols-1 border-t border-[var(--color-hairline)] md:grid-cols-2 md:gap-x-8">
                     {displayedVideos.map((video) => {
                       const safeVideoUrl = isSafeExternalUrl(video.url)
                         ? video.url
@@ -1748,7 +1780,7 @@ export default function App() {
                       return (
                         <li
                           key={`${video.index}-${video.url}`}
-                          className="flex items-baseline justify-between gap-3 py-3"
+                          className="flex items-baseline justify-between gap-3 border-b border-[var(--color-hairline)] py-3"
                         >
                           <div className="min-w-0">
                             <a
@@ -1788,7 +1820,7 @@ export default function App() {
                 )}
 
                 {!deferredVideoSearch.trim() && filteredVideos.length > 12 && (
-                  <div className="mt-5 border-t border-[var(--color-hairline)] pt-4 text-center">
+                  <div className="mt-5 pt-1 text-center">
                     <button
                       type="button"
                       onClick={() => setShowAllVideos((prev) => !prev)}
@@ -1982,6 +2014,7 @@ export default function App() {
         !quickJumpOpen &&
         !concordanceRequest &&
         !shortcutsModalOpen &&
+        !scriptureIndexOpen &&
         !ghtInsightOpen && (
           <button
             type="button"
@@ -2011,13 +2044,23 @@ export default function App() {
               open={quickJumpOpen}
               onClose={() => setQuickJumpOpen(false)}
               onJumpToGht={handleJumpToGht}
-              onOpenArticle={(entry, searchHint) => openArticle(entry, false, searchHint)}
+              onOpenArticle={(entry, searchHint) => {
+                setConcordanceRequest(null);
+                openArticle(entry, false, searchHint);
+              }}
               onOpenConcordance={(code, greekWord) => setConcordanceRequest({ code, greekWord })}
             />
           )}
 
           {scriptureIndexOpen && (
             <ScriptureIndexModal
+              isTopmost={
+                !quickJumpOpen &&
+                !shortcutsModalOpen &&
+                !concordanceRequest &&
+                !activeArticle &&
+                !bookmarksModalOpen
+              }
               onClose={() => setScriptureIndexOpen(false)}
               onOpenArticle={(entry, searchHint) => openArticle(entry, false, searchHint)}
               onJumpToGhtBook={(bookId, bookName) => {
@@ -2034,23 +2077,19 @@ export default function App() {
             <StrongsConcordanceModal
               code={concordanceRequest.code}
               initialGreekWord={concordanceRequest.greekWord}
-              isTopmost={!quickJumpOpen && !shortcutsModalOpen && !scriptureIndexOpen}
+              isTopmost={!quickJumpOpen && !shortcutsModalOpen}
               onClose={() => setConcordanceRequest(null)}
               onOpenEssay={(articleId, searchHint) => {
                 const target = FULL_WRITINGS_CATALOG.find((entry) => entry.id === articleId);
                 if (target) openArticle(target, false, searchHint);
               }}
               onJumpToVerse={(bookId, chapter, reference) => {
-                if (activeArticle) closeArticle();
-                setGhtJumpRequest({
+                handleJumpToGht({
                   bookId,
                   chapter,
                   query: reference,
-                  nonce: Date.now(),
+                  label: reference,
                 });
-                window.setTimeout(() => {
-                  document.getElementById('translations')?.scrollIntoView({ behavior: 'smooth' });
-                }, 60);
               }}
             />
           )}
@@ -2059,6 +2098,8 @@ export default function App() {
             <ArticleReaderModal
               article={activeArticle}
               initialSearchQuery={readerSearchHint}
+              theme={theme}
+              onCycleTheme={toggleTheme}
               isTopmost={
                 !quickJumpOpen &&
                 !concordanceRequest &&
@@ -2082,7 +2123,13 @@ export default function App() {
           {bookmarksModalOpen && (
             <StudyBookmarksModal
               open={bookmarksModalOpen}
-              isTopmost={!quickJumpOpen && !concordanceRequest && !shortcutsModalOpen && !scriptureIndexOpen}
+              isTopmost={
+                !quickJumpOpen &&
+                !concordanceRequest &&
+                !shortcutsModalOpen &&
+                !scriptureIndexOpen &&
+                !activeArticle
+              }
               initialTab={bookmarksModalTab}
               onClose={() => setBookmarksModalOpen(false)}
               savedVerses={savedVerses}

@@ -916,6 +916,7 @@ export function VerbatimArticleRenderer({
           role="dialog"
           aria-modal="true"
           aria-label="Enlarged diagram view"
+          data-top-overlay="true"
           onClick={() => setLightboxImage(null)}
           className="no-print fixed inset-0 z-[60] flex items-center justify-center bg-black/80 p-4 backdrop-blur-xs sm:p-8"
         >

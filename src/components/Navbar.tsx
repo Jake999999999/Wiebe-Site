@@ -1,4 +1,4 @@
-import { Bookmark, Menu, Moon, Search, Sun, X } from 'lucide-react';
+import { Bookmark, BookOpen, Menu, Moon, Search, Sun, X } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { PWAInstallButton } from './PWAInstallButton';
 
@@ -10,8 +10,10 @@ const NAV_LINKS = [
   { href: '#about', label: 'About' },
 ] as const;
 
+export type ArchiveTheme = 'light' | 'sepia' | 'dark';
+
 interface NavbarProps {
-  theme: 'light' | 'dark';
+  theme: ArchiveTheme;
   onToggleTheme: () => void;
   totalSavedCount: number;
   onOpenStudyList: () => void;
@@ -26,7 +28,10 @@ export function Navbar({
   onOpenQuickJump,
 }: NavbarProps) {
   const [mobileOpen, setMobileOpen] = useState(false);
-  const isDark = theme === 'dark';
+  const nextThemeLabel =
+    theme === 'light' ? 'Warm Sepia' : theme === 'sepia' ? 'Dark' : 'Light';
+  const currentThemeLabel =
+    theme === 'light' ? 'Light' : theme === 'sepia' ? 'Sepia' : 'Dark';
 
   useEffect(() => {
     if (!mobileOpen) return;
@@ -42,7 +47,7 @@ export function Navbar({
 
   return (
     <header className="no-print sticky top-0 z-40 border-b border-[var(--color-hairline)] bg-[var(--color-paper)]/95 backdrop-blur-sm transition-colors duration-200">
-      <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-4 px-4 sm:gap-6 sm:px-6 lg:px-8">
+      <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-3 px-4 sm:px-6 lg:px-8 xl:gap-6">
         {/* Zone 1: Single-line Brand Wordmark */}
         <a
           href="#top"
@@ -54,7 +59,7 @@ export function Navbar({
         {/* Zone 2: 5 concise single-line navigation links */}
         <nav
           aria-label="Primary navigation"
-          className="hidden lg:flex items-center gap-6 text-sm font-medium text-[var(--color-ink-muted)]"
+          className="hidden lg:flex items-center gap-4 text-sm font-medium text-[var(--color-ink-muted)] xl:gap-6"
         >
           {NAV_LINKS.map((item) => (
             <a
@@ -109,21 +114,18 @@ export function Navbar({
           <button
             type="button"
             onClick={onToggleTheme}
-            aria-pressed={isDark}
-            aria-label={isDark ? 'Switch to light mode' : 'Switch to dark mode'}
+            title={`Reading theme: ${currentThemeLabel} — click for ${nextThemeLabel}`}
+            aria-label={`Reading theme is ${currentThemeLabel}. Switch to ${nextThemeLabel} mode`}
             className="inline-flex min-h-[40px] items-center gap-1.5 rounded-md border border-[var(--color-ink)]/25 bg-[var(--color-surface)] px-3 py-2 text-xs font-semibold text-[var(--color-ink)] shadow-xs transition-colors duration-150 hover:border-[var(--color-accent-text)] hover:bg-[var(--color-stone-wash)] whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-accent-text)]"
           >
-            {isDark ? (
-              <>
-                <Sun className="h-4 w-4 text-amber-400 shrink-0" aria-hidden="true" />
-                <span>Light</span>
-              </>
+            {theme === 'dark' ? (
+              <Moon className="h-4 w-4 text-amber-300 shrink-0" aria-hidden="true" />
+            ) : theme === 'sepia' ? (
+              <BookOpen className="h-4 w-4 text-amber-800 shrink-0" aria-hidden="true" />
             ) : (
-              <>
-                <Moon className="h-4 w-4 text-[var(--color-accent-text)] shrink-0" aria-hidden="true" />
-                <span>Dark</span>
-              </>
+              <Sun className="h-4 w-4 text-amber-600 shrink-0" aria-hidden="true" />
             )}
+            <span>{currentThemeLabel}</span>
           </button>
 
           <a

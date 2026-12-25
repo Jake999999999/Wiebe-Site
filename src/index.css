@@ -21,6 +21,20 @@
   --color-hairline: #e4e2dc;
 }
 
+.sepia {
+  color-scheme: light;
+  --color-paper: #f4ede0;
+  --color-surface: #fbf7ee;
+  --color-stone-wash: #e9dec9;
+  --color-ink: #2c241b;
+  --color-ink-muted: #5c4e3e;
+  --color-accent-bg: #1b4080;
+  --color-accent-bg-hover: #143266;
+  --color-accent-text: #1b4080;
+  --color-accent-text-hover: #143266;
+  --color-hairline: #d9ccb4;
+}
+
 .dark {
   color-scheme: dark;
   --color-paper: #111215;
@@ -67,6 +81,11 @@
     color: #172554;
   }
 
+  .sepia ::selection {
+    background-color: #e3d3b5;
+    color: #2c241b;
+  }
+
   .dark ::selection {
     background-color: #1e3a8a;
     color: #eff6ff;
@@ -77,6 +96,12 @@
   h3 {
     text-wrap: balance;
   }
+}
+
+/* Polytonic Koine Greek uses Noto Serif so breathing marks and circumflex/grave accents render without per-glyph fallback gaps */
+[lang="el"] {
+  font-family: "Noto Serif", "Gentium Plus", "Palatino Linotype", "Book Antiqua", Georgia, serif;
+  font-feature-settings: "kern" 1, "liga" 1;
 }
 
 /* 2026 Core Web Vitals optimization: defer off-screen layout/paint cost */
@@ -99,6 +124,7 @@
 /* Clean print typography for readers printing public-domain essays and GHT chapters */
 @media print {
   :root,
+  .sepia,
   .dark {
     color-scheme: light;
     --color-paper: #ffffff;

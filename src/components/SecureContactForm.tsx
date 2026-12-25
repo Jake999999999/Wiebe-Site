@@ -617,7 +617,7 @@ export function SecureContactForm({ preselectedTopic }: SecureContactFormProps) 
                         aria-invalid={Boolean(fieldErrors.name)}
                         aria-describedby={fieldErrors.name ? 'contact-name-error' : undefined}
                         placeholder="Jane Doe"
-                        className={`mt-1.5 block min-h-[44px] w-full rounded-md border bg-[var(--color-paper)] px-3.5 py-2 text-sm text-[var(--color-ink)] placeholder:text-stone-400 dark:placeholder:text-zinc-500 focus:border-[var(--color-accent-text)] focus:bg-[var(--color-surface)] focus:outline-none focus:ring-2 focus:ring-[var(--color-accent-text)]/25 ${
+                        className={`mt-1.5 block min-h-[44px] w-full rounded-md border bg-[var(--color-paper)] px-3.5 py-2 text-sm text-[var(--color-ink)] placeholder:text-[var(--color-ink-muted)]/75 focus:border-[var(--color-accent-text)] focus:bg-[var(--color-surface)] focus:outline-none focus:ring-2 focus:ring-[var(--color-accent-text)]/25 ${
                           fieldErrors.name ? 'border-red-500 dark:border-red-400' : 'border-[var(--color-hairline)]'
                         }`}
                       />
@@ -656,7 +656,7 @@ export function SecureContactForm({ preselectedTopic }: SecureContactFormProps) 
                         aria-invalid={Boolean(fieldErrors.email)}
                         aria-describedby={fieldErrors.email ? 'contact-email-error' : undefined}
                         placeholder="reader@example.org"
-                        className={`mt-1.5 block min-h-[44px] w-full rounded-md border bg-[var(--color-paper)] px-3.5 py-2 text-sm text-[var(--color-ink)] placeholder:text-stone-400 dark:placeholder:text-zinc-500 focus:border-[var(--color-accent-text)] focus:bg-[var(--color-surface)] focus:outline-none focus:ring-2 focus:ring-[var(--color-accent-text)]/25 ${
+                        className={`mt-1.5 block min-h-[44px] w-full rounded-md border bg-[var(--color-paper)] px-3.5 py-2 text-sm text-[var(--color-ink)] placeholder:text-[var(--color-ink-muted)]/75 focus:border-[var(--color-accent-text)] focus:bg-[var(--color-surface)] focus:outline-none focus:ring-2 focus:ring-[var(--color-accent-text)]/25 ${
                           fieldErrors.email ? 'border-red-500 dark:border-red-400' : 'border-[var(--color-hairline)]'
                         }`}
                       />
@@ -718,7 +718,7 @@ export function SecureContactForm({ preselectedTopic }: SecureContactFormProps) 
                         aria-invalid={Boolean(fieldErrors.subject)}
                         aria-describedby={fieldErrors.subject ? 'contact-subject-error' : undefined}
                         placeholder="Question regarding Ephesians 2:8–9"
-                        className={`mt-1.5 block min-h-[44px] w-full rounded-md border bg-[var(--color-paper)] px-3.5 py-2 text-sm text-[var(--color-ink)] placeholder:text-stone-400 dark:placeholder:text-zinc-500 focus:border-[var(--color-accent-text)] focus:bg-[var(--color-surface)] focus:outline-none focus:ring-2 focus:ring-[var(--color-accent-text)]/25 ${
+                        className={`mt-1.5 block min-h-[44px] w-full rounded-md border bg-[var(--color-paper)] px-3.5 py-2 text-sm text-[var(--color-ink)] placeholder:text-[var(--color-ink-muted)]/75 focus:border-[var(--color-accent-text)] focus:bg-[var(--color-surface)] focus:outline-none focus:ring-2 focus:ring-[var(--color-accent-text)]/25 ${
                           fieldErrors.subject ? 'border-red-500 dark:border-red-400' : 'border-[var(--color-hairline)]'
                         }`}
                       />
@@ -762,7 +762,7 @@ export function SecureContactForm({ preselectedTopic }: SecureContactFormProps) 
                       aria-invalid={Boolean(fieldErrors.message)}
                       aria-describedby={fieldErrors.message ? 'contact-message-error' : undefined}
                       placeholder="Write your note, passage reference, or question here..."
-                      className={`mt-1.5 block w-full rounded-md border bg-[var(--color-paper)] px-3.5 py-2.5 text-sm leading-relaxed text-[var(--color-ink)] placeholder:text-stone-400 dark:placeholder:text-zinc-500 focus:border-[var(--color-accent-text)] focus:bg-[var(--color-surface)] focus:outline-none focus:ring-2 focus:ring-[var(--color-accent-text)]/25 ${
+                      className={`mt-1.5 block w-full rounded-md border bg-[var(--color-paper)] px-3.5 py-2.5 text-sm leading-relaxed text-[var(--color-ink)] placeholder:text-[var(--color-ink-muted)]/75 focus:border-[var(--color-accent-text)] focus:bg-[var(--color-surface)] focus:outline-none focus:ring-2 focus:ring-[var(--color-accent-text)]/25 ${
                         fieldErrors.message ? 'border-red-500 dark:border-red-400' : 'border-[var(--color-hairline)]'
                       }`}
                     />

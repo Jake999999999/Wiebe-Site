@@ -288,16 +288,21 @@ function extractCrossRefSnippet(plainText: string, index: number, matchLen: numb
 
 function findNormalizedPositionInPlainText(plainText: string, needleNorm: string): number {
   if (!needleNorm) return -1;
-  // Walk plainText accumulating diacritic-stripped characters to locate the exact raw index
+  // Walk plainText by Unicode code point accumulating diacritic-stripped characters to locate the exact raw index
   let normBuf = '';
   const origIdx: number[] = [];
-  for (let i = 0; i < plainText.length; i++) {
-    const normCh = normalizeForSearch(plainText[i]);
-    if (!normCh) continue;
-    for (let k = 0; k < normCh.length; k++) {
-      normBuf += normCh[k];
-      origIdx.push(i);
+  for (let i = 0; i < plainText.length; ) {
+    const cp = plainText.codePointAt(i);
+    if (cp === undefined) break;
+    const ch = String.fromCodePoint(cp);
+    const normCh = normalizeForSearch(ch);
+    if (normCh) {
+      for (let k = 0; k < normCh.length; k++) {
+        normBuf += normCh[k];
+        origIdx.push(i);
+      }
     }
+    i += ch.length;
   }
   const pos = normBuf.indexOf(needleNorm);
   return pos !== -1 ? (origIdx[pos] ?? -1) : -1;
@@ -1951,19 +1956,19 @@ async function startServer(): Promise<void> {
 
       let html = cachedProdHtml
         .replace(
-          /<link rel="canonical" href="[^"]*"\s*\/?>/,
+          /<link\s+rel="canonical"\s+href="[^"]*"\s*\/?>/i,
           () => `<link rel="canonical" href="${safeCanonical}" />`,
         )
         .replace(
-          /<meta property="og:url" content="[^"]*"\s*\/?>/,
+          /<meta\s+property="og:url"\s+content="[^"]*"\s*\/?>/i,
           () => `<meta property="og:url" content="${safeCanonical}" />`,
         )
         .replace(
-          /<meta property="og:image" content="[^"]*"\s*\/?>/,
+          /<meta\s+property="og:image"\s+content="[^"]*"\s*\/?>/i,
           () => `<meta property="og:image" content="${safeOgImage}" />`,
         )
         .replace(
-          /<meta name="twitter:image" content="[^"]*"\s*\/?>/,
+          /<meta\s+name="twitter:image"\s+content="[^"]*"\s*\/?>/i,
           () => `<meta name="twitter:image" content="${safeOgImage}" />`,
         );
 

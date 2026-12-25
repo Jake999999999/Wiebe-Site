@@ -85,7 +85,7 @@ export function KeyboardShortcutsModal({
       role="dialog"
       aria-modal="true"
       aria-labelledby="keyboard-shortcuts-title"
-      className="no-print fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 dark:bg-black/75 sm:p-6"
+      className="no-print fixed inset-0 z-[54] flex items-center justify-center bg-black/50 p-4 dark:bg-black/75 sm:p-6"
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}

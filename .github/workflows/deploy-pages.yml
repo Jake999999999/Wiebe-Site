@@ -46,6 +46,7 @@ jobs:
           VITE_STATIC_PAGES: 'true'
           VITE_BASE_PATH: ${{ steps.pages.outputs.base_path }}
           SITE_ORIGIN: ${{ steps.pages.outputs.origin }}
+          CUSTOM_DOMAIN: ${{ vars.CUSTOM_DOMAIN }}
           VITE_FORMSPREE_ENDPOINT: ${{ vars.VITE_FORMSPREE_ENDPOINT }}
         run: npm run build:pages
 

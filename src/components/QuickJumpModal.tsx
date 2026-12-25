@@ -561,7 +561,7 @@ export function QuickJumpModal({
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Jump to a verse (Rom 8:28), Strong's (G4102), essay, or video..."
             aria-label="Search across all Bible verses, Strong's Greek words, essays, and videos"
-            className="min-w-0 flex-1 bg-transparent text-sm text-[var(--color-ink)] placeholder:text-stone-400 dark:placeholder:text-zinc-500 focus:outline-none sm:text-base"
+            className="min-w-0 flex-1 bg-transparent text-sm text-[var(--color-ink)] placeholder:text-[var(--color-ink-muted)]/75 focus:outline-none sm:text-base"
           />
           {query && (
             <button

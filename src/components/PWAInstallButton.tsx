@@ -69,6 +69,7 @@ export function PWAInstallButton() {
               role="dialog"
               aria-modal="true"
               aria-labelledby="ios-pwa-guide-title"
+              data-top-overlay="true"
               className="no-print fixed inset-0 z-[60] flex items-center justify-center bg-black/55 p-4 backdrop-blur-xs"
               onClick={() => setShowIOSGuide(false)}
             >

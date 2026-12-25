@@ -38,6 +38,7 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
           role="alertdialog"
           aria-modal="true"
           aria-labelledby="modal-error-title"
+          data-top-overlay="true"
           className="no-print fixed inset-0 z-[60] flex items-center justify-center bg-black/55 p-4 dark:bg-black/75"
         >
           <div className="w-full max-w-md rounded-xl border border-[var(--color-hairline)] bg-[var(--color-paper)] p-6 shadow-2xl">

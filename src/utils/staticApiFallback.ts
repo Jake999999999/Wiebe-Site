@@ -113,13 +113,18 @@ function findNormalizedPositionInPlainText(plainText: string, needleNorm: string
   if (!needleNorm) return -1;
   let normBuf = '';
   const origIdx: number[] = [];
-  for (let i = 0; i < plainText.length; i++) {
-    const normCh = normalizeForSearch(plainText[i]);
-    if (!normCh) continue;
-    for (let k = 0; k < normCh.length; k++) {
-      normBuf += normCh[k];
-      origIdx.push(i);
+  for (let i = 0; i < plainText.length; ) {
+    const cp = plainText.codePointAt(i);
+    if (cp === undefined) break;
+    const ch = String.fromCodePoint(cp);
+    const normCh = normalizeForSearch(ch);
+    if (normCh) {
+      for (let k = 0; k < normCh.length; k++) {
+        normBuf += normCh[k];
+        origIdx.push(i);
+      }
     }
+    i += ch.length;
   }
   const pos = normBuf.indexOf(needleNorm);
   return pos !== -1 ? (origIdx[pos] ?? -1) : -1;

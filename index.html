@@ -55,18 +55,36 @@
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
-      href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400..700;1,9..144,400..600&family=IBM+Plex+Mono:wght@400;500&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
+      href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400..700;1,9..144,400..600&family=IBM+Plex+Mono:wght@400;500&family=Noto+Serif:ital,wght@0,400;0,600;1,400&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
       rel="stylesheet"
     />
 
-    <!-- Prevent dark-mode flash before first paint -->
+    <!-- Prevent theme flash before first paint -->
     <script>
       (function () {
         try {
           var saved = localStorage.getItem('wfa-theme');
           var prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
-          if (saved === 'dark' || (saved !== 'light' && prefersDark)) {
+          var resolved =
+            saved === 'dark' || (saved !== 'light' && saved !== 'sepia' && prefersDark)
+              ? 'dark'
+              : saved === 'sepia'
+                ? 'sepia'
+                : 'light';
+          if (resolved === 'dark') {
             document.documentElement.classList.add('dark');
+          } else if (resolved === 'sepia') {
+            document.documentElement.classList.add('sepia');
+          }
+          var themeColor = resolved === 'dark' ? '#111215' : resolved === 'sepia' ? '#f4ede0' : '#fafaf8';
+          var metas = document.querySelectorAll('meta[name="theme-color"]');
+          for (var i = 1; i < metas.length; i++) {
+            metas[i].parentNode && metas[i].parentNode.removeChild(metas[i]);
+          }
+          var meta = metas[0];
+          if (meta) {
+            meta.removeAttribute('media');
+            meta.setAttribute('content', themeColor);
           }
         } catch (e) {}
       })();

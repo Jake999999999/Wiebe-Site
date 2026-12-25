@@ -1470,8 +1470,8 @@ export function GhtStudyPreview({
       )}
       <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
         {/* Section Header */}
-        <div className="ght-screen-header flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
-          <div className="max-w-2xl">
+        <div className="ght-screen-header flex flex-col gap-5 xl:flex-row xl:items-end xl:justify-between">
+          <div className="min-w-0 max-w-2xl">
             <p className="font-mono text-xs tracking-wide text-[var(--color-ink-muted)]">
               01. Garth&apos;s Hyper-literal Translation (GHT) · All 27 Books · 260 Chapters · 7,956 Verses · Full Byzantine Koine Greek
             </p>
@@ -1656,7 +1656,7 @@ export function GhtStudyPreview({
             })}
           </div>
 
-          <div className="relative w-full lg:w-[26rem]">
+          <div className="relative w-full lg:min-w-[22rem] lg:max-w-[26rem] lg:flex-1">
             <label htmlFor="ght-search" className="sr-only">
               Jump to a verse (e.g. John 3:16), Strong&apos;s number (G4102 / 3982), Greek, or English word
             </label>
@@ -1676,8 +1676,8 @@ export function GhtStudyPreview({
               type="search"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Search all 7,956 NT verses, ref (John 3:16), or Strong's (G4102)..."
-              className="block min-h-[40px] w-full rounded-md border border-[var(--color-hairline)] bg-[var(--color-surface)] py-2 pr-9 pl-9 text-sm text-[var(--color-ink)] placeholder:text-stone-400 dark:placeholder:text-zinc-500 focus:border-[var(--color-accent-text)] focus:outline-none focus:ring-2 focus:ring-[var(--color-accent-text)]/25"
+              placeholder="Search 7,956 verses, John 3:16, or G4102..."
+              className="block min-h-[40px] w-full rounded-md border border-[var(--color-hairline)] bg-[var(--color-surface)] py-2 pr-9 pl-9 text-sm text-[var(--color-ink)] placeholder:text-[var(--color-ink-muted)]/75 focus:border-[var(--color-accent-text)] focus:outline-none focus:ring-2 focus:ring-[var(--color-accent-text)]/25"
             />
             {searchQuery && (
               <button
@@ -1721,112 +1721,118 @@ export function GhtStudyPreview({
         </div>
 
         {/* Active Study Workspace Panel */}
-        <div className="ght-print-workspace mt-6 rounded-xl border border-[var(--color-hairline)] bg-[var(--color-surface)] p-5 sm:p-8">
+        <div className="ght-print-workspace mt-6 overflow-x-clip rounded-xl border border-[var(--color-hairline)] bg-[var(--color-surface)] p-5 sm:p-8">
           {/* Archival Print Colophon (visible only when printing a GHT chapter) */}
           <p className="hidden pb-3 font-mono text-[10px] tracking-wide text-zinc-600 print:block">
             Garth&apos;s Hyper-literal Translation (GHT) · Wiebe Family Archive (wiebefamily.org) · Public Domain
           </p>
-          {/* Book Header + View Mode Switcher + Regular English Toggle + Unicode PDF Downloads */}
-          <div className="flex flex-col gap-5 border-b border-[var(--color-hairline)] pb-6 lg:flex-row lg:items-start lg:justify-between">
-            <div className="max-w-2xl">
-              <div className="flex flex-wrap items-center gap-2 text-xs text-[var(--color-ink-muted)]">
-                <span className="font-mono tabular-nums">
+
+          {/* Tier 1: Book Title & Summary + Compact 4-Mode View Switcher */}
+          <div className="border-b border-[var(--color-hairline)] pb-5">
+            <div className="flex flex-col gap-4 xl:flex-row xl:items-start xl:justify-between">
+              <div className="min-w-0 flex-1">
+                <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-[var(--color-ink-muted)]">
+                  <span className="font-mono tabular-nums">
+                    {normQuery && !parsedRefQuery
+                      ? searchingAllNt
+                        ? 'Searching all 27 books (7,956 verses)…'
+                        : (() => {
+                            const totalMatches = Math.max(
+                              displayedVerses.length,
+                              serverSearchQuery === trimmedQuery ? serverSearchTotal : 0,
+                            );
+                            return `All 27 Books · ${totalMatches.toLocaleString()} match(es)${
+                              totalMatches > visibleVerses.length
+                                ? ` (showing top ${visibleVerses.length})`
+                                : ''
+                            }`;
+                          })()
+                      : `Book ${activeBook.order} of 27 · ${activeBook.id} · ${activeBook.chapters} Chapters`}
+                  </span>
+                  <span aria-hidden="true">·</span>
+                  <span>{normQuery && !parsedRefQuery ? 'Full 7,956-Verse NT + Greek Index' : activeBook.division}</span>
+                  {(!normQuery || parsedRefQuery) && loadedBook && loadedBook.bookId === activeBook.id && (
+                    <>
+                      <span aria-hidden="true">·</span>
+                      <span className="font-mono text-[var(--color-accent-text)] tabular-nums">
+                        {loadedBook.verseCount.toLocaleString()} verses loaded
+                      </span>
+                    </>
+                  )}
+                  {importedBookCount > 0 && (
+                    <>
+                      <span aria-hidden="true">·</span>
+                      <span className="font-mono text-[var(--color-accent-text)]">
+                        {importedBookCount} USFM imported
+                      </span>
+                    </>
+                  )}
+                </div>
+
+                <h3 className="mt-2 font-serif text-2xl font-medium tracking-tight text-[var(--color-ink)] sm:text-[1.75rem]">
                   {normQuery && !parsedRefQuery
-                    ? searchingAllNt
-                      ? 'Searching all 27 books (7,956 verses)…'
-                      : (() => {
-                          const totalMatches = Math.max(
-                            displayedVerses.length,
-                            serverSearchQuery === trimmedQuery ? serverSearchTotal : 0,
-                          );
-                          return `All 27 Books · ${totalMatches.toLocaleString()} match(es)${
-                            totalMatches > visibleVerses.length
-                              ? ` (showing top ${visibleVerses.length})`
-                              : ''
-                          }`;
-                        })()
-                    : `Book ${activeBook.order} of 27 · ${activeBook.id} · ${activeBook.chapters} Chapters`}
-                </span>
-                <span aria-hidden="true">·</span>
-                <span>{normQuery && !parsedRefQuery ? 'Full 7,956-Verse NT + Greek Index' : activeBook.division}</span>
-                {(!normQuery || parsedRefQuery) && loadedBook && loadedBook.bookId === activeBook.id && (
-                  <>
-                    <span aria-hidden="true">·</span>
-                    <span className="font-mono text-[var(--color-accent-text)] tabular-nums">
-                      {loadedBook.verseCount.toLocaleString()} verses loaded
-                    </span>
-                  </>
-                )}
-                {importedBookCount > 0 && (
-                  <>
-                    <span aria-hidden="true">·</span>
-                    <span className="font-mono text-[var(--color-accent-text)]">
-                      {importedBookCount} USFM imported
-                    </span>
-                  </>
-                )}
+                    ? `Search Results for "${trimmedQuery}"`
+                    : typeof selectedChapter === 'number'
+                      ? `${activeBook.name} — Chapter ${selectedChapter}`
+                      : `${activeBook.name} — Key Interlinear Study`}
+                </h3>
+                <p className="mt-1.5 max-w-2xl text-sm leading-relaxed text-[var(--color-ink-muted)]">
+                  {normQuery && !parsedRefQuery
+                    ? 'Searching all 27 New Testament books across Garth’s GHT hyper-literal renderings, Regular English (WEB), Koine Greek, and Strong’s numbers.'
+                    : activeBook.summary}
+                </p>
               </div>
 
-              <h3 className="mt-2 font-serif text-2xl font-medium text-[var(--color-ink)]">
-                {normQuery && !parsedRefQuery
-                  ? `Search Results for "${trimmedQuery}"`
-                  : typeof selectedChapter === 'number'
-                    ? `${activeBook.name} — Chapter ${selectedChapter}`
-                    : `${activeBook.name} — Key Interlinear Study`}
-              </h3>
-              <p className="mt-1.5 text-sm leading-relaxed text-[var(--color-ink-muted)]">
-                {normQuery && !parsedRefQuery
-                  ? 'Searching all 27 New Testament books across Garth’s GHT hyper-literal renderings, Regular English (WEB), Koine Greek, and Strong’s numbers.'
-                  : activeBook.summary}
-              </p>
+              {/* View Mode Segmented Tabs */}
+              <div className="no-print min-w-0 shrink-0">
+                <div
+                  role="tablist"
+                  aria-label="Choose GHT display format"
+                  className="inline-flex max-w-full flex-wrap items-center gap-1 rounded-lg bg-[var(--color-stone-wash)] p-1"
+                >
+                  {(
+                    [
+                      { id: 'reading', label: 'Hardcopy View' },
+                      { id: 'parallel', label: 'Parallel Columns' },
+                      { id: 'interlinear', label: 'Interlinear' },
+                      { id: 'reverse', label: 'Reverse Interlinear' },
+                    ] as const
+                  ).map((mode, index) => {
+                    const selected = readerMode === mode.id;
+                    return (
+                      <button
+                        key={mode.id}
+                        ref={(el) => {
+                          modeTabRefs.current[index] = el;
+                        }}
+                        role="tab"
+                        type="button"
+                        tabIndex={selected ? 0 : -1}
+                        aria-selected={selected}
+                        onClick={() => setReaderMode(mode.id)}
+                        onKeyDown={(e) => handleModeKeyDown(e, index)}
+                        className={`min-h-[36px] rounded-md px-3 py-1.5 text-xs font-medium transition-colors whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-accent-text)] ${
+                          selected
+                            ? 'bg-[var(--color-surface)] text-[var(--color-ink)] shadow-xs'
+                            : 'text-[var(--color-ink-muted)] hover:text-[var(--color-ink)]'
+                        }`}
+                      >
+                        {mode.label}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
             </div>
 
-            <div className="no-print flex flex-col gap-3 sm:items-end shrink-0">
-              {/* View Mode Segmented Tabs */}
-              <div
-                role="tablist"
-                aria-label="Choose GHT display format"
-                className="inline-flex flex-wrap items-center gap-1 rounded-lg bg-[var(--color-stone-wash)] p-1"
-              >
-                {(
-                  [
-                    { id: 'reading', label: 'Hardcopy View' },
-                    { id: 'parallel', label: 'Parallel Columns' },
-                    { id: 'interlinear', label: 'Interlinear' },
-                    { id: 'reverse', label: 'Reverse Interlinear' },
-                  ] as const
-                ).map((mode, index) => {
-                  const selected = readerMode === mode.id;
-                  return (
-                    <button
-                      key={mode.id}
-                      ref={(el) => {
-                        modeTabRefs.current[index] = el;
-                      }}
-                      role="tab"
-                      type="button"
-                      tabIndex={selected ? 0 : -1}
-                      aria-selected={selected}
-                      onClick={() => setReaderMode(mode.id)}
-                      onKeyDown={(e) => handleModeKeyDown(e, index)}
-                      className={`min-h-[36px] rounded-md px-3 py-1.5 text-xs font-medium transition-colors whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-accent-text)] ${
-                        selected
-                          ? 'bg-[var(--color-surface)] text-[var(--color-ink)] shadow-xs'
-                          : 'text-[var(--color-ink-muted)] hover:text-[var(--color-ink)]'
-                      }`}
-                    >
-                      {mode.label}
-                    </button>
-                  );
-                })}
-              </div>
-
-              {/* Typography Notation Switcher + Regular English Toggle + Unicode PDF Downloads */}
-              <div className="flex flex-wrap items-center justify-end gap-2">
+            {/* Tier 2: Full-Width Reading Controls & Export Toolbar */}
+            <div className="no-print mt-5 flex flex-wrap items-center justify-between gap-2.5 border-t border-[var(--color-hairline)]/75 pt-4">
+              {/* Left Group: Notation Style + Font Size + Regular English Toggle */}
+              <div className="flex flex-wrap items-center gap-2">
                 <div
                   role="group"
                   aria-label="GHT notation display style"
-                  className="inline-flex items-center gap-0.5 rounded-md border border-[var(--color-hairline)] bg-[var(--color-paper)] p-0.5"
+                  className="inline-flex flex-wrap items-center gap-0.5 rounded-md border border-[var(--color-hairline)] bg-[var(--color-paper)] p-0.5"
                 >
                   {(
                     [
@@ -1891,7 +1897,7 @@ export function GhtStudyPreview({
                 </div>
 
                 {readerMode !== 'parallel' && (
-                  <label className="inline-flex min-h-[34px] cursor-pointer items-center gap-2 rounded-md border border-[var(--color-hairline)] bg-[var(--color-paper)] px-2.5 py-1 text-xs font-medium text-[var(--color-ink)]">
+                  <label className="inline-flex min-h-[34px] cursor-pointer items-center gap-2 rounded-md border border-[var(--color-hairline)] bg-[var(--color-paper)] px-2.5 py-1 text-xs font-medium text-[var(--color-ink)] whitespace-nowrap">
                     <input
                       type="checkbox"
                       checked={showRegularEnglish}
@@ -1901,7 +1907,10 @@ export function GhtStudyPreview({
                     <span>Regular English (WEB)</span>
                   </label>
                 )}
+              </div>
 
+              {/* Right Group: Audio, Print, Unicode PDF Downloads & Shortcuts */}
+              <div className="flex flex-wrap items-center gap-2">
                 {displayedVerses.length > 0 && (
                   <>
                     {readAloud.supported && (
@@ -2948,7 +2957,7 @@ export function GhtStudyPreview({
                               : 'lg:grid-cols-2'
                           }`}
                         >
-                          <div>
+                          <div className="min-w-0">
                             <p className="font-mono text-[11px] font-medium text-[var(--color-accent-text)]">
                               {readerMode === 'interlinear'
                                 ? 'Koine Greek Text (click any word)'
@@ -2975,7 +2984,7 @@ export function GhtStudyPreview({
                           </div>
 
                           {showRegularEnglish && verse.standardEnglish && (
-                            <div className="lg:border-l lg:border-[var(--color-hairline)] lg:pl-5">
+                            <div className="min-w-0 lg:border-l lg:border-[var(--color-hairline)] lg:pl-5">
                               <p className="font-mono text-[11px] font-medium text-[var(--color-ink-muted)]">
                                 Regular English (WEB / KJV)
                               </p>
@@ -2985,7 +2994,7 @@ export function GhtStudyPreview({
                             </div>
                           )}
 
-                          <div className="lg:border-l lg:border-[var(--color-hairline)] lg:pl-5">
+                          <div className="min-w-0 lg:border-l lg:border-[var(--color-hairline)] lg:pl-5">
                             <p className="font-mono text-[11px] font-medium text-[var(--color-ink-muted)]">
                               {readerMode === 'interlinear'
                                 ? 'GHT Hyper-literal English'

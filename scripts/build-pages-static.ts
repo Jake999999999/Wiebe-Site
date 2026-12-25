@@ -88,6 +88,30 @@ function normalizeSiteOrigin(raw?: string): string {
   return fallback;
 }
 
+function normalizeCustomDomain(raw?: string): string {
+  const trimmed = (raw || '')
+    .trim()
+    .replace(/^https?:\/\//i, '')
+    .replace(/\/+$/, '')
+    .toLowerCase();
+  if (!trimmed) return '';
+  if (!/^(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$/.test(trimmed)) {
+    return '';
+  }
+  return trimmed;
+}
+
+function resolveCustomDomain(rootDir: string): string {
+  const fromEnv = normalizeCustomDomain(process.env.CUSTOM_DOMAIN);
+  if (fromEnv) return fromEnv;
+  const cnamePath = path.resolve(rootDir, 'CNAME');
+  if (fs.existsSync(cnamePath)) {
+    const firstLine = fs.readFileSync(cnamePath, 'utf8').split(/\r?\n/)[0];
+    return normalizeCustomDomain(firstLine);
+  }
+  return '';
+}
+
 function loadJsonFile<T>(relPath: string, fallback: T): T {
   const fullPath = path.resolve(ROOT_DIR, relPath);
   if (!fs.existsSync(fullPath)) return fallback;
@@ -366,8 +390,11 @@ function main(): void {
     throw new Error('dist/ directory not found. Run Vite build before build-pages-static.ts.');
   }
 
-  const basePath = normalizeBasePath(process.env.VITE_BASE_PATH);
-  const siteOrigin = normalizeSiteOrigin(process.env.SITE_ORIGIN || process.env.CANONICAL_ORIGIN);
+  const customDomain = resolveCustomDomain(ROOT_DIR);
+  const basePath = customDomain ? '/' : normalizeBasePath(process.env.VITE_BASE_PATH);
+  const siteOrigin = customDomain
+    ? `https://${customDomain}`
+    : normalizeSiteOrigin(process.env.SITE_ORIGIN || process.env.CANONICAL_ORIGIN);
   const publicBaseUrl = `${siteOrigin}${basePath}`.replace(/\/+$/, '');
 
   const manifest = loadJsonFile<ArchiveManifest>('data/archive-manifest.json', {
@@ -782,6 +809,14 @@ function main(): void {
   // 5. Generate dist/.nojekyll so GitHub Pages serves everything untouched
   fs.writeFileSync(path.join(DIST_DIR, '.nojekyll'), '', 'utf8');
 
+  // 5b. Emit dist/CNAME when CUSTOM_DOMAIN (or root CNAME) is configured
+  const distCnamePath = path.join(DIST_DIR, 'CNAME');
+  if (customDomain) {
+    fs.writeFileSync(distCnamePath, `${customDomain}\n`, 'utf8');
+  } else if (fs.existsSync(distCnamePath)) {
+    fs.rmSync(distCnamePath, { force: true });
+  }
+
   // 6. Generate static robots.txt & sitemap.xml
   const robotsTxt = [
     'User-agent: *',
@@ -866,19 +901,19 @@ ${sitemapUrls
 
     html = html
       .replace(
-        /<link rel="canonical" href="[^"]*"\s*\/?>/,
+        /<link\s+rel="canonical"\s+href="[^"]*"\s*\/?>/i,
         () => `<link rel="canonical" href="${safeCanonical}" />`,
       )
       .replace(
-        /<meta property="og:url" content="[^"]*"\s*\/?>/,
+        /<meta\s+property="og:url"\s+content="[^"]*"\s*\/?>/i,
         () => `<meta property="og:url" content="${safeCanonical}" />`,
       )
       .replace(
-        /<meta property="og:image" content="[^"]*"\s*\/?>/,
+        /<meta\s+property="og:image"\s+content="[^"]*"\s*\/?>/i,
         () => `<meta property="og:image" content="${safeOgImage}" />`,
       )
       .replace(
-        /<meta name="twitter:image" content="[^"]*"\s*\/?>/,
+        /<meta\s+name="twitter:image"\s+content="[^"]*"\s*\/?>/i,
         () => `<meta name="twitter:image" content="${safeOgImage}" />`,
       )
       .replace(
@@ -889,8 +924,9 @@ ${sitemapUrls
     fs.writeFileSync(distIndexPath, html, 'utf8');
   }
 
+  const cnameNote = customDomain ? `, CNAME="${customDomain}"` : '';
   console.log(
-    `GitHub Pages static bundle ready (base="${basePath}", origin="${siteOrigin}"): ` +
+    `GitHub Pages static bundle ready (base="${basePath}", origin="${siteOrigin}"${cnameNote}): ` +
       `${totalBooksCited} cited Bible books, ${Object.keys(relatedEssaysObj).length} related maps, ` +
       `${redirectCount} legacy redirect stubs, 404.html, robots.txt, and sitemap.xml.`,
   );

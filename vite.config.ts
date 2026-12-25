@@ -30,6 +30,30 @@ function normalizeSiteOrigin(raw?: string): string {
   return fallback;
 }
 
+function normalizeCustomDomain(raw?: string): string {
+  const trimmed = (raw || '')
+    .trim()
+    .replace(/^https?:\/\//i, '')
+    .replace(/\/+$/, '')
+    .toLowerCase();
+  if (!trimmed) return '';
+  if (!/^(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$/.test(trimmed)) {
+    return '';
+  }
+  return trimmed;
+}
+
+function resolveCustomDomain(rootDir: string): string {
+  const fromEnv = normalizeCustomDomain(process.env.CUSTOM_DOMAIN);
+  if (fromEnv) return fromEnv;
+  const cnamePath = path.resolve(rootDir, 'CNAME');
+  if (fs.existsSync(cnamePath)) {
+    const firstLine = fs.readFileSync(cnamePath, 'utf8').split(/\r?\n/)[0];
+    return normalizeCustomDomain(firstLine);
+  }
+  return '';
+}
+
 function escapeHtmlAttr(value: string): string {
   return value
     .replace(/&/g, '&amp;')
@@ -39,9 +63,12 @@ function escapeHtmlAttr(value: string): string {
 }
 
 export default defineConfig(({mode}) => {
-  const base = normalizeBasePath(process.env.VITE_BASE_PATH);
   const isStaticPages = mode === 'pages' || process.env.VITE_STATIC_PAGES === 'true';
-  const siteOrigin = normalizeSiteOrigin(process.env.SITE_ORIGIN || process.env.CANONICAL_ORIGIN);
+  const customDomain = isStaticPages ? resolveCustomDomain(CONFIG_DIR) : '';
+  const base = customDomain ? '/' : normalizeBasePath(process.env.VITE_BASE_PATH);
+  const siteOrigin = customDomain
+    ? `https://${customDomain}`
+    : normalizeSiteOrigin(process.env.SITE_ORIGIN || process.env.CANONICAL_ORIGIN);
   const publicBaseUrl = `${siteOrigin}${base}`.replace(/\/+$/, '');
 
   return {
@@ -58,19 +85,19 @@ export default defineConfig(({mode}) => {
           const safeOgImage = escapeHtmlAttr(`${publicBaseUrl}/og-card.jpg`);
           return html
             .replace(
-              /<link rel="canonical" href="[^"]*"\s*\/?>/,
+              /<link\s+rel="canonical"\s+href="[^"]*"\s*\/?>/i,
               () => `<link rel="canonical" href="${safeCanonical}" />`,
             )
             .replace(
-              /<meta property="og:url" content="[^"]*"\s*\/?>/,
+              /<meta\s+property="og:url"\s+content="[^"]*"\s*\/?>/i,
               () => `<meta property="og:url" content="${safeCanonical}" />`,
             )
             .replace(
-              /<meta property="og:image" content="[^"]*"\s*\/?>/,
+              /<meta\s+property="og:image"\s+content="[^"]*"\s*\/?>/i,
               () => `<meta property="og:image" content="${safeOgImage}" />`,
             )
             .replace(
-              /<meta name="twitter:image" content="[^"]*"\s*\/?>/,
+              /<meta\s+name="twitter:image"\s+content="[^"]*"\s*\/?>/i,
               () => `<meta name="twitter:image" content="${safeOgImage}" />`,
             )
             .replace(
@@ -124,7 +151,7 @@ export default defineConfig(({mode}) => {
         },
         workbox: {
           globPatterns: ['**/*.{js,css,html,ico,png,svg,woff,woff2}'],
-          navigateFallbackDenylist: [/\.htm$/i, /\.txt$/i, /\.xml$/i, /\.pdf$/i, /\/api\//],
+          navigateFallbackDenylist: [/\.htm$/i, /\.txt$/i, /\.xml$/i, /\.pdf$/i, /\.json$/i, /\/api\//],
           maximumFileSizeToCacheInBytes: 5 * 1024 * 1024,
           runtimeCaching: [
             {

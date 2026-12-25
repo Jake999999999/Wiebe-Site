@@ -39,6 +39,7 @@ interface ScriptureBookDetailPayload {
 }
 
 interface ScriptureIndexModalProps {
+  isTopmost?: boolean;
   onClose: () => void;
   onOpenArticle: (entry: CatalogArticle, searchHint?: string) => void;
   onJumpToGhtBook: (bookId: string, bookName: string) => void;
@@ -52,6 +53,7 @@ let cachedSummary: ScriptureIndexSummaryPayload | null = null;
 const cachedBookDetails = new Map<string, ScriptureBookDetailPayload>();
 
 export function ScriptureIndexModal({
+  isTopmost = true,
   onClose,
   onOpenArticle,
   onJumpToGhtBook,
@@ -73,6 +75,7 @@ export function ScriptureIndexModal({
   const closeButtonRef = useRef<HTMLButtonElement | null>(null);
   const detailScrollRef = useRef<HTMLDivElement | null>(null);
   const onCloseRef = useRef(onClose);
+  const isTopmostRef = useRef(isTopmost);
   const skipFocusRestoreRef = useRef(false);
 
   useEffect(() => {
@@ -80,11 +83,15 @@ export function ScriptureIndexModal({
   }, [onClose]);
 
   useEffect(() => {
+    isTopmostRef.current = isTopmost;
+  }, [isTopmost]);
+
+  useEffect(() => {
     const previouslyFocused = document.activeElement as HTMLElement | null;
     closeButtonRef.current?.focus();
 
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') {
+      if (event.key === 'Escape' && isTopmostRef.current) {
         event.preventDefault();
         onCloseRef.current();
       }
@@ -310,7 +317,7 @@ export function ScriptureIndexModal({
                     value={bookQuery}
                     onChange={(e) => setBookQuery(e.target.value)}
                     placeholder="Filter book (e.g. Romans, Isaiah, Psalms)..."
-                    className="block min-h-[38px] w-full rounded-md border border-[var(--color-hairline)] bg-[var(--color-surface)] py-1.5 pr-3 pl-8 text-xs text-[var(--color-ink)] placeholder:text-stone-400 dark:placeholder:text-zinc-500 focus:border-[var(--color-accent-text)] focus:outline-none focus:ring-2 focus:ring-[var(--color-accent-text)]/25"
+                    className="block min-h-[38px] w-full rounded-md border border-[var(--color-hairline)] bg-[var(--color-surface)] py-1.5 pr-3 pl-8 text-xs text-[var(--color-ink)] placeholder:text-[var(--color-ink-muted)]/75 focus:border-[var(--color-accent-text)] focus:outline-none focus:ring-2 focus:ring-[var(--color-accent-text)]/25"
                   />
                 </div>
               </div>

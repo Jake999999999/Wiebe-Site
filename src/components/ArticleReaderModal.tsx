@@ -12,6 +12,7 @@ import {
   FileText,
   Link2,
   Loader2,
+  Moon,
   Pause,
   Play,
   Printer,
@@ -19,6 +20,7 @@ import {
   SkipBack,
   SkipForward,
   Square,
+  Sun,
   Type,
   Volume2,
   X,
@@ -57,9 +59,13 @@ import {
   VerbatimArticleRenderer,
 } from './VerbatimArticleRenderer';
 
+import type { ArchiveTheme } from './Navbar';
+
 interface ArticleReaderModalProps {
   article: CatalogArticle | null;
   initialSearchQuery?: string;
+  theme?: ArchiveTheme;
+  onCycleTheme?: () => void;
   isTopmost?: boolean;
   onClose: () => void;
   onSelectArticle: (entry: CatalogArticle) => void;
@@ -160,6 +166,8 @@ function extractSpeechSegmentsFromArticle(
 export function ArticleReaderModal({
   article,
   initialSearchQuery,
+  theme = 'light',
+  onCycleTheme,
   isTopmost = true,
   onClose,
   onSelectArticle,
@@ -320,8 +328,10 @@ export function ArticleReaderModal({
 
     const onKeyDown = (event: KeyboardEvent) => {
       if (!isTopmostRef.current) return;
+      if (document.querySelector('[data-top-overlay="true"]')) return;
 
       if (event.key === 'Escape') {
+        event.preventDefault();
         if (inspectedScriptureRef.current || inspectedStrongsRef.current) {
           setInspectedScripture(null);
           setInspectedStrongs(null);
@@ -762,202 +772,220 @@ export function ArticleReaderModal({
         className="relative flex h-full w-full max-w-5xl flex-col overflow-hidden bg-[var(--color-paper)] sm:max-h-[92vh] sm:rounded-xl sm:border sm:border-[var(--color-hairline)] sm:shadow-2xl print:block print:h-auto print:max-h-none print:max-w-none print:overflow-visible print:rounded-none print:border-0 print:bg-white print:shadow-none"
       >
         {/* Top Modal Header + Reading Progress Bar */}
-        <div className="no-print relative flex items-center justify-between gap-2 border-b border-[var(--color-hairline)] bg-[var(--color-paper)] px-4 py-3 sm:px-7">
-          <div className="flex min-w-0 items-center gap-2">
-            {historyStack.length > 0 && (
-              <button
-                type="button"
-                onClick={handleHistoryBack}
-                className="inline-flex min-h-[34px] items-center gap-1 rounded-md border border-[var(--color-hairline)] bg-[var(--color-surface)] px-2.5 py-1 text-xs font-medium text-[var(--color-ink)] hover:bg-[var(--color-stone-wash)] whitespace-nowrap shrink-0"
-              >
-                <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
-                <span>Back ({historyStack.length})</span>
-              </button>
-            )}
-            <p className="truncate font-mono text-xs text-[var(--color-ink-muted)] tabular-nums">
-              {article.accession} · {article.legacyFile} · {article.wordCount.toLocaleString()} words
-            </p>
-          </div>
-
-          <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
-            <button
-              type="button"
-              onClick={() => {
-                setFindOpen((prev) => {
-                  const next = !prev;
-                  if (next) window.setTimeout(() => findInputRef.current?.focus(), 20);
-                  return next;
-                });
-              }}
-              aria-pressed={findOpen}
-              aria-label="Find text inside this essay"
-              className={`inline-flex min-h-[36px] items-center gap-1.5 rounded-md border px-2.5 py-1.5 text-xs font-medium transition-colors whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-accent-text)] ${
-                findOpen
-                  ? 'border-[var(--color-accent-text)] bg-[var(--color-stone-wash)] text-[var(--color-accent-text)]'
-                  : 'border-[var(--color-hairline)] bg-[var(--color-surface)] text-[var(--color-ink)] hover:bg-[var(--color-stone-wash)]'
-              }`}
-            >
-              <Search className="h-3.5 w-3.5" aria-hidden="true" />
-              <span className="hidden md:inline">Find</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => onToggleBookmark(article.id)}
-              aria-pressed={isBookmarked}
-              aria-label={isBookmarked ? 'Remove essay from saved study list' : 'Save essay to study list'}
-              className={`inline-flex min-h-[36px] items-center gap-1.5 rounded-md border px-2.5 py-1.5 text-xs font-medium transition-colors whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-accent-text)] ${
-                isBookmarked
-                  ? 'border-[var(--color-accent-text)] bg-[var(--color-stone-wash)] text-[var(--color-accent-text)]'
-                  : 'border-[var(--color-hairline)] bg-[var(--color-surface)] text-[var(--color-ink)] hover:bg-[var(--color-stone-wash)]'
-              }`}
-            >
-              <Bookmark
-                className="h-3.5 w-3.5"
-                fill={isBookmarked ? 'currentColor' : 'none'}
-                aria-hidden="true"
-              />
-              <span className="hidden sm:inline">{isBookmarked ? 'Saved' : 'Save'}</span>
-            </button>
-
-            {isVeryLargeBook ? (
-              <a
-                href="https://www.ghukek.com/GHT.pdf"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex min-h-[36px] items-center gap-1.5 rounded-md bg-[var(--color-accent-bg)] px-3 py-1.5 text-xs font-medium text-white transition-colors hover:bg-[var(--color-accent-bg-hover)] whitespace-nowrap shrink-0"
-              >
-                <Download className="h-3.5 w-3.5" aria-hidden="true" />
-                <span>Official GHT PDF</span>
-              </a>
-            ) : (
-              <button
-                type="button"
-                disabled={!doc || generatingPdf}
-                onClick={() => void handleDownloadPdf()}
-                aria-label="Download full verbatim essay as Unicode PDF"
-                className="inline-flex min-h-[36px] items-center gap-1.5 rounded-md bg-[var(--color-accent-bg)] px-3 py-1.5 text-xs font-medium text-white transition-colors hover:bg-[var(--color-accent-bg-hover)] disabled:opacity-50 whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-accent-text)]"
-              >
-                {generatingPdf ? (
-                  <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
-                ) : (
-                  <Download className="h-3.5 w-3.5" aria-hidden="true" />
-                )}
-                <span>{generatingPdf ? 'PDF...' : 'Download PDF'}</span>
-              </button>
-            )}
-
-            <div
-              role="group"
-              aria-label="Reading typography controls"
-              className="hidden md:inline-flex items-center rounded-md border border-[var(--color-hairline)] bg-[var(--color-surface)] p-0.5"
-            >
-              <button
-                type="button"
-                aria-pressed={fontStyle === 'serif'}
-                onClick={() => setFontStyle((prev) => (prev === 'serif' ? 'sans' : 'serif'))}
-                title={fontStyle === 'serif' ? 'Switch to Clean Sans typeface' : 'Switch to Editorial Serif typeface'}
-                className="inline-flex min-h-[30px] items-center gap-1 rounded px-2 text-xs font-medium text-[var(--color-ink)] transition-colors hover:bg-[var(--color-stone-wash)] whitespace-nowrap"
-              >
-                <Type className="h-3.5 w-3.5 text-[var(--color-ink-muted)]" aria-hidden="true" />
-                <span>{fontStyle === 'serif' ? 'Serif' : 'Sans'}</span>
-              </button>
-              <span aria-hidden="true" className="mx-0.5 h-4 w-px bg-[var(--color-hairline)]" />
-              {(['sm', 'md', 'lg'] as const).map((sz) => (
+        <div className="no-print relative border-b border-[var(--color-hairline)] bg-[var(--color-paper)]">
+          {/* Row 1: Provenance Metadata + Primary Actions (Save, PDF, Close) */}
+          <div className="flex items-center justify-between gap-2 px-4 py-2.5 sm:px-7">
+            <div className="flex min-w-0 items-center gap-2">
+              {historyStack.length > 0 && (
                 <button
-                  key={sz}
                   type="button"
-                  aria-pressed={textSize === sz}
-                  aria-label={`Text size ${sz === 'sm' ? 'compact' : sz === 'md' ? 'standard' : 'large'}`}
-                  onClick={() => setTextSize(sz)}
-                  className={`min-h-[30px] rounded px-1.5 font-mono text-[11px] font-medium transition-colors ${
-                    textSize === sz
-                      ? 'bg-[var(--color-accent-bg)] text-white'
-                      : 'text-[var(--color-ink-muted)] hover:text-[var(--color-ink)]'
-                  }`}
+                  onClick={handleHistoryBack}
+                  className="inline-flex min-h-[34px] items-center gap-1 rounded-md border border-[var(--color-hairline)] bg-[var(--color-surface)] px-2.5 py-1 text-xs font-medium text-[var(--color-ink)] hover:bg-[var(--color-stone-wash)] whitespace-nowrap shrink-0"
                 >
-                  {sz === 'sm' ? 'A-' : sz === 'md' ? 'A' : 'A+'}
+                  <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span>Back ({historyStack.length})</span>
                 </button>
-              ))}
+              )}
+              <p className="truncate font-mono text-xs text-[var(--color-ink-muted)] tabular-nums">
+                {article.accession} · {article.legacyFile} · {article.wordCount.toLocaleString()} words
+              </p>
             </div>
 
-            <button
-              type="button"
-              onClick={() =>
-                setTextSize((prev) => (prev === 'sm' ? 'md' : prev === 'md' ? 'lg' : 'sm'))
-              }
-              aria-label="Cycle essay text size"
-              className="md:hidden inline-flex min-h-[36px] items-center gap-1 rounded-md border border-[var(--color-hairline)] bg-[var(--color-surface)] px-2.5 py-1.5 text-xs font-medium text-[var(--color-ink)] transition-colors hover:bg-[var(--color-stone-wash)] whitespace-nowrap shrink-0"
-            >
-              <Type className="h-3.5 w-3.5 text-[var(--color-ink-muted)]" aria-hidden="true" />
-              <span className="font-mono text-[11px]">
-                {textSize === 'sm' ? 'A-' : textSize === 'md' ? 'A' : 'A+'}
-              </span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => void handleCopyLink()}
-              aria-label="Copy shareable link to essay"
-              className="inline-flex min-h-[36px] items-center gap-1.5 rounded-md border border-[var(--color-hairline)] bg-[var(--color-surface)] px-2.5 py-1.5 text-xs font-medium text-[var(--color-ink)] transition-colors hover:bg-[var(--color-stone-wash)] whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-accent-text)]"
-            >
-              {copiedLink ? (
-                <>
-                  <Check className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" aria-hidden="true" />
-                  <span className="hidden sm:inline">Copied</span>
-                </>
-              ) : (
-                <>
-                  <Link2 className="h-3.5 w-3.5 text-[var(--color-ink-muted)]" aria-hidden="true" />
-                  <span className="hidden lg:inline">Link</span>
-                </>
-              )}
-            </button>
-
-            {readAloud.supported && !isVeryLargeBook && (
+            <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
               <button
                 type="button"
-                disabled={!doc || loading || essaySpeechSegments.length === 0}
-                onClick={() => readAloud.togglePlayPause(essaySpeechSegments)}
-                aria-pressed={readAloud.status !== 'idle'}
-                aria-label={readAloud.status === 'playing' ? 'Pause audio reading' : 'Listen to essay aloud'}
-                title="Listen to this essay aloud (works offline)"
-                className={`inline-flex min-h-[36px] items-center gap-1.5 rounded-md border px-2.5 py-1.5 text-xs font-medium transition-colors disabled:opacity-45 whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-accent-text)] ${
-                  readAloud.status !== 'idle'
+                onClick={() => onToggleBookmark(article.id)}
+                aria-pressed={isBookmarked}
+                aria-label={isBookmarked ? 'Remove essay from saved study list' : 'Save essay to study list'}
+                className={`inline-flex min-h-[36px] items-center gap-1.5 rounded-md border px-2.5 py-1.5 text-xs font-medium transition-colors whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-accent-text)] ${
+                  isBookmarked
                     ? 'border-[var(--color-accent-text)] bg-[var(--color-stone-wash)] text-[var(--color-accent-text)]'
                     : 'border-[var(--color-hairline)] bg-[var(--color-surface)] text-[var(--color-ink)] hover:bg-[var(--color-stone-wash)]'
                 }`}
               >
-                {readAloud.status === 'playing' ? (
-                  <Pause className="h-3.5 w-3.5" aria-hidden="true" />
-                ) : (
-                  <Volume2 className="h-3.5 w-3.5 text-[var(--color-ink-muted)]" aria-hidden="true" />
-                )}
-                <span className="hidden sm:inline">
-                  {readAloud.status === 'playing' ? 'Pause' : readAloud.status === 'paused' ? 'Resume' : 'Listen'}
-                </span>
+                <Bookmark
+                  className="h-3.5 w-3.5"
+                  fill={isBookmarked ? 'currentColor' : 'none'}
+                  aria-hidden="true"
+                />
+                <span className="hidden sm:inline">{isBookmarked ? 'Saved' : 'Save'}</span>
               </button>
-            )}
 
-            <button
-              type="button"
-              onClick={() => window.print()}
-              aria-label="Print essay"
-              className="hidden sm:inline-flex min-h-[36px] items-center gap-1.5 rounded-md border border-[var(--color-hairline)] bg-[var(--color-surface)] px-2.5 py-1.5 text-xs font-medium text-[var(--color-ink)] transition-colors hover:bg-[var(--color-stone-wash)] whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-accent-text)]"
-            >
-              <Printer className="h-3.5 w-3.5 text-[var(--color-ink-muted)]" aria-hidden="true" />
-              <span className="hidden lg:inline">Print</span>
-            </button>
+              {isVeryLargeBook ? (
+                <a
+                  href="https://www.ghukek.com/GHT.pdf"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex min-h-[36px] items-center gap-1.5 rounded-md bg-[var(--color-accent-bg)] px-3 py-1.5 text-xs font-medium text-white transition-colors hover:bg-[var(--color-accent-bg-hover)] whitespace-nowrap shrink-0"
+                >
+                  <Download className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span>Official GHT PDF</span>
+                </a>
+              ) : (
+                <button
+                  type="button"
+                  disabled={!doc || generatingPdf}
+                  onClick={() => void handleDownloadPdf()}
+                  aria-label="Download full verbatim essay as Unicode PDF"
+                  className="inline-flex min-h-[36px] items-center gap-1.5 rounded-md bg-[var(--color-accent-bg)] px-3 py-1.5 text-xs font-medium text-white transition-colors hover:bg-[var(--color-accent-bg-hover)] disabled:opacity-50 whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-accent-text)]"
+                >
+                  {generatingPdf ? (
+                    <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+                  ) : (
+                    <Download className="h-3.5 w-3.5" aria-hidden="true" />
+                  )}
+                  <span className="hidden sm:inline">
+                    {generatingPdf ? 'PDF...' : 'Download PDF'}
+                  </span>
+                  <span className="sm:hidden">{generatingPdf ? '...' : 'PDF'}</span>
+                </button>
+              )}
 
-            <button
-              ref={closeButtonRef}
-              type="button"
-              onClick={onClose}
-              aria-label="Close article reader"
-              className="inline-flex h-9 w-9 items-center justify-center rounded-md border border-[var(--color-hairline)] bg-[var(--color-surface)] text-[var(--color-ink)] transition-colors hover:bg-[var(--color-stone-wash)] shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-accent-text)]"
-            >
-              <X className="h-4 w-4" aria-hidden="true" />
-            </button>
+              <button
+                ref={closeButtonRef}
+                type="button"
+                onClick={onClose}
+                aria-label="Close article reader"
+                className="inline-flex h-9 w-9 items-center justify-center rounded-md border border-[var(--color-hairline)] bg-[var(--color-surface)] text-[var(--color-ink)] transition-colors hover:bg-[var(--color-stone-wash)] shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-accent-text)]"
+              >
+                <X className="h-4 w-4" aria-hidden="true" />
+              </button>
+            </div>
+          </div>
+
+          {/* Row 2: Clean Full-Width Reading Controls Toolbar (never crowds Close button on narrow viewports) */}
+          <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[var(--color-hairline)]/70 bg-[var(--color-stone-wash)]/45 px-4 py-2 sm:px-7">
+            <div className="flex flex-wrap items-center gap-1.5">
+              <div
+                role="group"
+                aria-label="Reading typography controls"
+                className="inline-flex items-center rounded-md border border-[var(--color-hairline)] bg-[var(--color-surface)] p-0.5"
+              >
+                <button
+                  type="button"
+                  aria-pressed={fontStyle === 'serif'}
+                  onClick={() => setFontStyle((prev) => (prev === 'serif' ? 'sans' : 'serif'))}
+                  title={fontStyle === 'serif' ? 'Switch to Clean Sans typeface' : 'Switch to Editorial Serif typeface'}
+                  className="inline-flex min-h-[28px] items-center gap-1 rounded px-2 text-xs font-medium text-[var(--color-ink)] transition-colors hover:bg-[var(--color-stone-wash)] whitespace-nowrap"
+                >
+                  <Type className="h-3.5 w-3.5 text-[var(--color-ink-muted)]" aria-hidden="true" />
+                  <span>{fontStyle === 'serif' ? 'Serif' : 'Sans'}</span>
+                </button>
+                <span aria-hidden="true" className="mx-0.5 h-4 w-px bg-[var(--color-hairline)]" />
+                {(['sm', 'md', 'lg'] as const).map((sz) => (
+                  <button
+                    key={sz}
+                    type="button"
+                    aria-pressed={textSize === sz}
+                    aria-label={`Text size ${sz === 'sm' ? 'compact' : sz === 'md' ? 'standard' : 'large'}`}
+                    onClick={() => setTextSize(sz)}
+                    className={`min-h-[28px] rounded px-1.5 font-mono text-[11px] font-medium transition-colors ${
+                      textSize === sz
+                        ? 'bg-[var(--color-accent-bg)] text-white'
+                        : 'text-[var(--color-ink-muted)] hover:text-[var(--color-ink)]'
+                    }`}
+                  >
+                    {sz === 'sm' ? 'A-' : sz === 'md' ? 'A' : 'A+'}
+                  </button>
+                ))}
+              </div>
+
+              {onCycleTheme && (
+                <button
+                  type="button"
+                  onClick={onCycleTheme}
+                  title={`Reading theme: ${theme === 'sepia' ? 'Warm Sepia' : theme === 'dark' ? 'Dark' : 'Light'} — click for ${theme === 'light' ? 'Warm Sepia' : theme === 'sepia' ? 'Dark' : 'Light'}`}
+                  aria-label={`Reading theme: ${theme === 'sepia' ? 'Warm Sepia' : theme === 'dark' ? 'Dark' : 'Light'}. Switch to ${theme === 'light' ? 'Warm Sepia' : theme === 'sepia' ? 'Dark' : 'Light'}`}
+                  className="inline-flex min-h-[32px] items-center gap-1.5 rounded-md border border-[var(--color-hairline)] bg-[var(--color-surface)] px-2.5 py-1 text-xs font-medium text-[var(--color-ink)] transition-colors hover:bg-[var(--color-stone-wash)] whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-accent-text)]"
+                >
+                  {theme === 'dark' ? (
+                    <Moon className="h-3.5 w-3.5 text-amber-300 shrink-0" aria-hidden="true" />
+                  ) : theme === 'sepia' ? (
+                    <BookOpen className="h-3.5 w-3.5 text-amber-800 shrink-0" aria-hidden="true" />
+                  ) : (
+                    <Sun className="h-3.5 w-3.5 text-amber-600 shrink-0" aria-hidden="true" />
+                  )}
+                  <span>{theme === 'sepia' ? 'Sepia' : theme === 'dark' ? 'Dark' : 'Light'}</span>
+                </button>
+              )}
+
+              <button
+                type="button"
+                onClick={() => {
+                  setFindOpen((prev) => {
+                    const next = !prev;
+                    if (next) window.setTimeout(() => findInputRef.current?.focus(), 20);
+                    return next;
+                  });
+                }}
+                aria-pressed={findOpen}
+                aria-label="Find text inside this essay"
+                className={`inline-flex min-h-[32px] items-center gap-1.5 rounded-md border px-2.5 py-1 text-xs font-medium transition-colors whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-accent-text)] ${
+                  findOpen
+                    ? 'border-[var(--color-accent-text)] bg-[var(--color-surface)] text-[var(--color-accent-text)]'
+                    : 'border-[var(--color-hairline)] bg-[var(--color-surface)] text-[var(--color-ink)] hover:bg-[var(--color-stone-wash)]'
+                }`}
+              >
+                <Search className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>Find</span>
+              </button>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-1.5">
+              {readAloud.supported && !isVeryLargeBook && (
+                <button
+                  type="button"
+                  disabled={!doc || loading || essaySpeechSegments.length === 0}
+                  onClick={() => readAloud.togglePlayPause(essaySpeechSegments)}
+                  aria-pressed={readAloud.status !== 'idle'}
+                  aria-label={readAloud.status === 'playing' ? 'Pause audio reading' : 'Listen to essay aloud'}
+                  title="Listen to this essay aloud (works offline)"
+                  className={`inline-flex min-h-[32px] items-center gap-1.5 rounded-md border px-2.5 py-1 text-xs font-medium transition-colors disabled:opacity-45 whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-accent-text)] ${
+                    readAloud.status !== 'idle'
+                      ? 'border-[var(--color-accent-text)] bg-[var(--color-surface)] text-[var(--color-accent-text)]'
+                      : 'border-[var(--color-hairline)] bg-[var(--color-surface)] text-[var(--color-ink)] hover:bg-[var(--color-stone-wash)]'
+                  }`}
+                >
+                  {readAloud.status === 'playing' ? (
+                    <Pause className="h-3.5 w-3.5" aria-hidden="true" />
+                  ) : (
+                    <Volume2 className="h-3.5 w-3.5 text-[var(--color-ink-muted)]" aria-hidden="true" />
+                  )}
+                  <span>
+                    {readAloud.status === 'playing' ? 'Pause' : readAloud.status === 'paused' ? 'Resume' : 'Listen'}
+                  </span>
+                </button>
+              )}
+
+              <button
+                type="button"
+                onClick={() => void handleCopyLink()}
+                aria-label="Copy shareable link to essay"
+                className="inline-flex min-h-[32px] items-center gap-1.5 rounded-md border border-[var(--color-hairline)] bg-[var(--color-surface)] px-2.5 py-1 text-xs font-medium text-[var(--color-ink)] transition-colors hover:bg-[var(--color-stone-wash)] whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-accent-text)]"
+              >
+                {copiedLink ? (
+                  <>
+                    <Check className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" aria-hidden="true" />
+                    <span>Copied</span>
+                  </>
+                ) : (
+                  <>
+                    <Link2 className="h-3.5 w-3.5 text-[var(--color-ink-muted)]" aria-hidden="true" />
+                    <span>Link</span>
+                  </>
+                )}
+              </button>
+
+              <button
+                type="button"
+                onClick={() => window.print()}
+                aria-label="Print essay"
+                className="inline-flex min-h-[32px] items-center gap-1.5 rounded-md border border-[var(--color-hairline)] bg-[var(--color-surface)] px-2.5 py-1 text-xs font-medium text-[var(--color-ink)] transition-colors hover:bg-[var(--color-stone-wash)] whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-accent-text)]"
+              >
+                <Printer className="h-3.5 w-3.5 text-[var(--color-ink-muted)]" aria-hidden="true" />
+                <span>Print</span>
+              </button>
+            </div>
           </div>
 
           {/* Subtle reading progress indicator */}
@@ -1557,43 +1585,9 @@ export function ArticleReaderModal({
                       onUpdateEssayNote(article.id, e.target.value);
                     }}
                     placeholder="Jot down personal notes or Scripture references for this essay (stored locally in your browser)..."
-                    className="mt-2 block w-full rounded-md border border-[var(--color-hairline)] bg-[var(--color-paper)] px-2.5 py-2 text-xs leading-relaxed text-[var(--color-ink)] placeholder:text-stone-400 dark:placeholder:text-zinc-500 focus:border-[var(--color-accent-text)] focus:outline-none"
+                    className="mt-2 block w-full rounded-md border border-[var(--color-hairline)] bg-[var(--color-paper)] px-2.5 py-2 text-xs leading-relaxed text-[var(--color-ink)] placeholder:text-[var(--color-ink-muted)]/75 focus:border-[var(--color-accent-text)] focus:outline-none"
                   />
                 </div>
-
-                {/* In-Essay Table of Contents (explicit HTML headings or smart derived outline) */}
-                {doc && essayOutline.length > 0 && (
-                  <nav aria-label="Essay sections" className="no-print hidden lg:block lg:sticky lg:top-6">
-                    <h3 className="font-mono text-xs font-medium text-[var(--color-ink-muted)]">
-                      In This Essay ({essayOutline.length})
-                    </h3>
-                    <ul className="mt-3 max-h-72 space-y-1.5 overflow-y-auto border-t border-[var(--color-hairline)] pt-3 pr-1">
-                      {essayOutline.map((heading) => {
-                        const isActive =
-                          activeTocId === heading.id || activeAnchor === heading.id;
-                        return (
-                          <li key={heading.id} className={heading.level === 3 ? 'pl-3' : ''}>
-                            <button
-                              type="button"
-                              aria-current={isActive ? 'location' : undefined}
-                              onClick={() => {
-                                setActiveTocId(heading.id);
-                                scrollToAnchor(heading.id);
-                              }}
-                              className={`block w-full border-l-2 py-0.5 pl-2.5 text-left text-xs leading-snug transition-colors ${
-                                isActive
-                                  ? 'border-[var(--color-accent-text)] font-semibold text-[var(--color-accent-text)]'
-                                  : 'border-transparent font-medium text-[var(--color-ink-muted)] hover:border-[var(--color-hairline)] hover:text-[var(--color-accent-text)]'
-                              }`}
-                            >
-                              {heading.text}
-                            </button>
-                          </li>
-                        );
-                      })}
-                    </ul>
-                  </nav>
-                )}
 
                 <div>
                   <h3 className="font-mono text-xs font-medium text-[var(--color-ink-muted)]">
@@ -1684,6 +1678,43 @@ export function ArticleReaderModal({
                     <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
                   </a>
                 </div>
+
+                {/* In-Essay Table of Contents placed last in sidebar so sticky positioning never overlaps Provenance or Download buttons */}
+                {doc && essayOutline.length > 0 && (
+                  <nav
+                    aria-label="Essay sections"
+                    className="no-print hidden border-t border-[var(--color-hairline)] pt-5 lg:block lg:sticky lg:top-6"
+                  >
+                    <h3 className="font-mono text-xs font-medium text-[var(--color-ink-muted)]">
+                      In This Essay ({essayOutline.length})
+                    </h3>
+                    <ul className="mt-3 max-h-[52vh] space-y-1.5 overflow-y-auto border-t border-[var(--color-hairline)] pt-3 pr-1">
+                      {essayOutline.map((heading) => {
+                        const isActive =
+                          activeTocId === heading.id || activeAnchor === heading.id;
+                        return (
+                          <li key={heading.id} className={heading.level === 3 ? 'pl-3' : ''}>
+                            <button
+                              type="button"
+                              aria-current={isActive ? 'location' : undefined}
+                              onClick={() => {
+                                setActiveTocId(heading.id);
+                                scrollToAnchor(heading.id);
+                              }}
+                              className={`block w-full border-l-2 py-0.5 pl-2.5 text-left text-xs leading-snug transition-colors ${
+                                isActive
+                                  ? 'border-[var(--color-accent-text)] font-semibold text-[var(--color-accent-text)]'
+                                  : 'border-transparent font-medium text-[var(--color-ink-muted)] hover:border-[var(--color-hairline)] hover:text-[var(--color-accent-text)]'
+                              }`}
+                            >
+                              {heading.text}
+                            </button>
+                          </li>
+                        );
+                      })}
+                    </ul>
+                  </nav>
+                )}
               </aside>
             </div>
 
